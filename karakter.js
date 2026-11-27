@@ -6,11 +6,11 @@
 
 const Karakter = (() => {
   const TIPLER = [
-    { ad: 'Kel Dev', aciklama: 'Kel, 110 kilo', ten: '#e3b48f', gomlek: '#4a7cc0', pantolon: '#2c2f38', ayakkabi: '#1a1a1a', sac: 'kel', gen: 1.34, gobek: 0.75, boy: 1.03, em: '🧑‍🦲' },
+    { ad: 'Kel Dev', aciklama: 'Kel, 110 kilo', ten: '#e3b48f', gomlek: '#4a7cc0', pantolon: '#2c2f38', ayakkabi: '#1a1a1a', sac: 'kel', gen: 1.34, gobek: 0.25, boy: 1.03, em: '🧑‍🦲' },
     { ad: 'Sakallı Abi', aciklama: 'Göbekli, saçlı sakallı, 95 kilo', ten: '#d9a77f', gomlek: '#5e7d4c', pantolon: '#3a3a42', ayakkabi: '#2a1a10', sac: 'kisa', sacRenk: '#2a1a10', sakal: '#2a1a10', uzunSakal: true, gen: 1.2, gobek: 1.0, boy: 0.98, tespih: true, em: '🧔' },
     { ad: 'Mavi Göz', aciklama: 'Uzun boylu, kaslı, 110 kilo', ten: '#efc19c', gomlek: '#23262e', pantolon: '#41506a', ayakkabi: '#e8e8e8', sac: 'kisa', sacRenk: '#7a5230', gozRenk: '#2f8cff', gen: 1.3, kas: true, gobek: 0.25, boy: 1.13, em: '💪' },
     { ad: 'Motorcu', aciklama: 'Uzun saçlı, gözlüklü, ufak tefek', ten: '#ecc4a2', gomlek: '#3a3a40', ceket: '#161618', pantolon: '#33465e', ayakkabi: '#111', sac: 'uzun', sacRenk: '#1c1410', gozluk: true, gen: 0.9, ince: true, boy: 0.9, em: '🏍️' },
-    { ad: 'Estetikli', aciklama: 'Uzun saçlı, kaslı, burun ameliyatlı', ten: '#e2b08a', gomlek: '#b8323a', pantolon: '#2a2a2e', ayakkabi: '#f2f2f2', sac: 'uzun', sacRenk: '#5a3a1e', burunBant: true, gen: 1.22, kas: true, boy: 1.02, em: '👃' },
+    { ad: 'Estetikli', aciklama: 'Uzun saçlı, kaslı, burun ameliyatlı', ten: '#e2b08a', gomlek: '#b8323a', pantolon: '#2a2a2e', ayakkabi: '#f2f2f2', sac: 'uzun', sacRenk: '#5a3a1e', burunBant: true, burmaBiyik: '#4a2e16', gen: 1.22, kas: true, boy: 1.02, em: '👃' },
     { ad: 'Küpeli', aciklama: 'Uzun boylu, 90 kilo, küpeli', ten: '#dcae86', gomlek: '#e07a2a', kapsonlu: true, pantolon: '#2b2b33', ayakkabi: '#fafafa', sac: 'kisa', sacRenk: '#1a120c', kupe: true, biyik: '#2a1a10', gen: 1.08, boy: 1.1, em: '💎' },
   ];
   const PATRON_TIP = { ad: 'Patron', ten: '#e8bc98', gomlek: '#f4f4f0', ceket: '#262b36', kravat: '#b8202a', pantolon: '#262b36', ayakkabi: '#111', sac: 'kisa', sacRenk: '#3a3632', gen: 1.08, boy: 1.0 };
@@ -118,6 +118,15 @@ const Karakter = (() => {
       parca(kutu(0.18, 0.04, 0.03), t.sakal, 0, -0.075, 0.172, bas);
     }
     if (t.biyik) parca(kutu(0.13, 0.022, 0.012), t.biyik, 0, -0.083, 0.162, bas);   // ince, hafif bıyık
+    if (t.burmaBiyik) {   // burma bıyık: ortada gür, uçları yanlara uzayıp yukarı kıvrılır
+      const r = t.burmaBiyik;
+      parca(kutu(0.12, 0.032, 0.016), r, 0, -0.083, 0.163, bas);
+      [-1, 1].forEach(s => {
+        const kol = parca(kutu(0.07, 0.022, 0.014), r, s * 0.09, -0.088, 0.163, bas); kol.rotation.z = s * -0.18;   // yana, hafif aşağı
+        const uc = parca(kutu(0.02, 0.04, 0.012), r, s * 0.128, -0.07, 0.163, bas); uc.rotation.z = s * -0.45;     // yukarı kıvrılan uç
+        parca(kutu(0.018, 0.016, 0.012), r, s * 0.14, -0.05, 0.163, bas);                                          // ucun burulmuş tepesi
+      });
+    }
     if (t.kupe) parca(silindir(0.025, 0.025, 0.012, 10), '#ffd23f', -0.19, -0.06, 0.01, bas, true).rotation.z = Math.PI / 2;
     switch (t.sac) {
       case 'kel': parca(kutu(0.315, 0.04, 0.315), t.ten, 0, 0.17, 0, bas, true); break;   // parlayan kel kafa

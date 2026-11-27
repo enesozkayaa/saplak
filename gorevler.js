@@ -23,7 +23,10 @@ const Gorevler = (() => {
     bilgisayar: { ad: 'Bilgisayar Mühendisi', em: '🖥️' },
     mekanik: { ad: 'Mekanik', em: '🔧' },
     it: { ad: 'IT', em: '💻' },
+    satis: { ad: 'İş Geliştirme / Satış', em: '💼' },
+    muhasebe: { ad: 'Muhasebe', em: '🧾' },
   };
+  const tl = n => Number(n).toLocaleString('tr-TR');   // 12500 → "12.500"
 
   // ---------------- Motorlar ----------------
   const M = {
@@ -76,8 +79,12 @@ const Gorevler = (() => {
       const goster = () => {
         el.innerHTML = `<p class="mYazi">Soru ${i + 1} / ${sorular.length}${ipucu ? ` · <small>${ipucu}</small>` : ''}</p><div class="hesap"><div class="soru">${sorular[i][0]}</div><input class="cevap" autocomplete="off" autocapitalize="off" spellcheck="false" ${typeof sorular[i][1] === 'number' ? 'inputmode="decimal"' : ''}><button class="onay">Onayla</button></div>`;
         const inp = el.querySelector('input'), ok = () => {
-          const c = sorular[i][1], v = inp.value.trim().replace(',', '.');
-          const dogru = typeof c === 'number' ? Math.abs(+v - c) < 0.011 && v !== '' : v.toLocaleUpperCase('tr') === String(c).toLocaleUpperCase('tr');
+          const c = sorular[i][1], ham = inp.value.trim();
+          // "12.500", "12 500", "1.500,50 ₺" gibi Türkçe yazımları da kabul et
+          let v = ham.replace(/[₺\s]/g, '').replace(/tl$/i, '');
+          if (/^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(v)) v = v.replace(/\./g, '');
+          v = v.replace(',', '.');
+          const dogru = typeof c === 'number' ? v !== '' && Math.abs(+v - c) < 0.011 : ham.toLocaleUpperCase('tr') === String(c).toLocaleUpperCase('tr');
           if (dogru) { tik(); if (++i === sorular.length) bitti(); else goster(); } else { hataSalla(inp); inp.select(); }
         };
         el.querySelector('.onay').onclick = ok; inp.onkeydown = e => { if (e.key === 'Enter') ok(); };
@@ -274,6 +281,44 @@ const Gorevler = (() => {
       ] }) },
       { ad: 'Kullanıcı hesabı aç', em: '👤', odul: 60, kur: (e, b) => { const ad = sec1(['ayse', 'mehmet', 'zeynep', 'can', 'elif', 'burak']), soy = sec1(['yilmaz', 'kaya', 'demir', 'sahin', 'celik']); M.yaz(e, b, { yazi: 'Yeni çalışanın e-posta hesabını aynen yaz:', metin: `${ad}.${soy}@sirket.com`, kod: true }); } },
     ],
+    satis: [
+      { ad: 'Ahır fanı teklifi hazırla', em: '🌀', odul: 85, kur: (e, b) => { const adet = sec1([4, 6, 8, 10, 12]), fiyat = sec1([4500, 6000, 7500, 9000]), ara = adet * fiyat; M.hesap(e, b, { ipucu: 'KDV %20', sorular: [[`${adet} adet ahır fanı × ${tl(fiyat)} ₺ = ? (₺)`, ara], [`Ara toplam ${tl(ara)} ₺ + %20 KDV = ? (₺)`, ara * 1.2]] }); } },
+      { ad: 'Sütölçer teklifi hazırla', em: '🥛', odul: 85, kur: (e, b) => { const adet = sec1([8, 12, 16, 20, 24]), fiyat = sec1([3000, 3500, 4000, 5000]), kur2 = sec1([5000, 7500, 10000]), ara = adet * fiyat; M.hesap(e, b, { sorular: [[`${adet} sağım ünitesine sütölçer × ${tl(fiyat)} ₺ = ? (₺)`, ara], [`Cihazlar ${tl(ara)} ₺ + kurulum ${tl(kur2)} ₺ = ? (₺)`, ara + kur2]] }); } },
+      { ad: 'Hayvan küpesi teklifi hazırla', em: '🏷️', odul: 80, kur: (e, b) => { const adet = sec1([100, 200, 250, 400, 500]), fiyat = sec1([10, 12, 15, 20]), ara = adet * fiyat; M.hesap(e, b, { ipucu: 'Büyük siparişe %10 indirim', sorular: [[`${adet} adet akıllı küpe × ${fiyat} ₺ = ? (₺)`, ara], [`${tl(ara)} ₺ tutara %10 indirim yapınca = ? (₺)`, ara * 0.9]] }); } },
+      { ad: 'Müşteri e-postalarını yanıtla', em: '📧', odul: 70, kur: (e, b) => M.quiz(e, b, { banka: [
+        ['Müşteri: "Sütölçer fiyatınız çok yüksek." En iyi cevap?', ['Sütteki kazancı ve garantiyi anlatıp ödeme seçenekleri sunmak', '"O zaman almayın" demek', 'Cevap vermemek', 'Rakibi kötülemek'], 0],
+        ['Müşteri teklifi 3 gündür cevaplamadı. Ne yaparsın?', ['Kibar bir takip e-postası atarım', 'Teklifi iptal ederim', 'Her saat ararım', 'Fiyatı ikiye katlarım'], 0],
+        ['Müşteri fanın teslim tarihini soruyor, bilmiyorsun. Ne yazarsın?', ['"Hemen kontrol edip bugün dönüyorum"', '"Bilmiyorum"', '"Yarın gelir" diye uydururum', 'Hiç yazmam'], 0],
+        ['E-postanın konu satırı nasıl olmalı?', ['Kısa ve net: "Küpe Teklifi - Yıldız Çiftliği"', '"merhaba"', 'Boş', '"ACİL!!!!!!"'], 0],
+        ['Kızgın müşteriye ilk ne yazılır?', ['Yaşadığı sorun için özür ve çözüm sözü', 'Onun hatası olduğu', 'Şaka', 'Fatura'], 0],
+        ['Teklif e-postasına ne eklenir?', ['PDF teklif ve geçerlilik tarihi', 'Patronun tatil fotoğrafı', 'Hiçbir şey', 'Rakip fiyat listesi'], 0],
+      ] }) },
+      { ad: 'Müşteriyle toplantı ayarla', em: '📅', odul: 65, kur: (e, b) => { const gunler = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum'], saatler = ['09:00', '11:00', '14:00', '16:00']; const hedefG = sec1(gunler), hedefS = sec1(saatler); const slotlar = karistir(gunler.flatMap(g => saatler.map(s => [g, s]))).slice(0, 8); if (!slotlar.some(([g, s]) => g === hedefG && s === hedefS)) slotlar[0] = [hedefG, hedefS]; M.sec(e, b, { yazi: `Müşteri <b>${hedefG} ${hedefS}</b> saatinde müsait. Takvimden o saati seç.`, ogeler: karistir(slotlar).map(([g, s]) => ({ em: '🗓️', alt: `${g} ${s}`, dogru: g === hedefG && s === hedefS })), sutun: 4 }); } },
+      { ad: 'İhtiyaca uygun ürünü öner', em: '🤝', odul: 70, kur: (e, b) => M.eslestir(e, b, { yazi: 'Her müşterinin isteğini doğru ürünle eşle.', ciftler: [['"Ahırımız yazın çok sıcak"', '🌀 Ahır fanı'], ['"Her ineğin sütünü ölçelim"', '🥛 Sütölçer'], ['"Hayvanları tek tek takip edelim"', '🏷️ Akıllı küpe'], ['"Yemleme kendiliğinden olsun"', '🤖 Yem robotu']] }) },
+      { ad: 'Teklif e-postası gönder', em: '📨', odul: 65, kur: (e, b) => { const ciftlik = sec1(['Yıldız', 'Bereket', 'Akdağ', 'Gökçe', 'Kardelen']), urun = sec1(['Sütölçer', 'Fan', 'Küpe']); M.yaz(e, b, { yazi: 'E-postanın konu satırını aynen yaz:', metin: `${urun} Teklifi - ${ciftlik} Çiftliği` }); } },
+      { ad: 'Satış adımları', em: '🪜', odul: 60, kur: (e, b) => M.sira(e, b, { yazi: 'Bir satışı <b>doğru sırayla</b> yap.', ogeler: ['📞 Müşteriyi ara', '👂 İhtiyacını dinle', '🖥️ Ürünü tanıt (demo)', '📄 Teklif gönder', '✍️ Sözleşmeyi imzala'] }) },
+      { ad: 'Sıcak müşterileri seç', em: '🔥', odul: 60, kur: (e, b) => { const adlar = karistir(['Yıldız Çiftliği', 'Bereket Süt', 'Akdağ Hayvancılık', 'Gökçe Tarım', 'Kardelen Çiftlik', 'Ova Besi', 'Pınar Ahır', 'Toros Süt', 'Yeşilvadi']); const puan = adlar.map(() => rnd(10, 99)); if (!puan.some(p => p >= 70)) puan[0] = 85; M.sec(e, b, { yazi: 'Satın alma ihtimali <b>%70 ve üstü</b> olan müşterileri seç.', ogeler: adlar.map((a, i) => ({ em: puan[i] >= 70 ? '🙂' : '😐', alt: `${a} · %${puan[i]}`, dogru: puan[i] >= 70 })) }); } },
+      { ad: 'Fuarda kartvizit topla', em: '🪪', odul: 55, kur: (e, b) => { const adlar = ['Yıldız', 'Bereket', 'Akdağ', 'Gökçe', 'Kardelen', 'Ova', 'Pınar', 'Toros', 'Yeşilvadi', 'Çamlık', 'Ilgaz', 'Meriç']; M.talep(e, b, { ogeler: adlar, istekler: karistir([...adlar.keys()]).slice(0, 3), kalip: o => `${o} Çiftliği'nin kartvizitini bul` }); } },
+    ],
+    muhasebe: [
+      { ad: 'Fatura toplamını hesapla', em: '🧾', odul: 70, kur: (e, b) => M.hesap(e, b, { sorular: Array.from({ length: 3 }, () => { const k = Array.from({ length: 3 }, () => rnd(2, 40) * 50); return [`Fatura kalemleri: ${k.map(tl).join(' + ')} ₺ = ? (₺)`, k[0] + k[1] + k[2]]; }) }) },
+      { ad: 'KDV hesapla', em: '💯', odul: 70, kur: (e, b) => M.hesap(e, b, { ipucu: 'KDV %20', sorular: Array.from({ length: 3 }, () => { const n = rnd(2, 60) * 100; return Math.random() < 0.5 ? [`${tl(n)} ₺ tutarın %20 KDV'si = ? (₺)`, n * 0.2] : [`${tl(n)} ₺ + %20 KDV = ? (₺)`, n * 1.2]; }) }) },
+      { ad: 'Bordro hazırla', em: '💵', odul: 75, kur: (e, b) => M.hesap(e, b, { ipucu: 'Net = Brüt − Kesintiler', sorular: Array.from({ length: 3 }, () => { const brut = rnd(30, 90) * 1000, sgk = rnd(30, 120) * 50, vergi = rnd(20, 100) * 50; return [`Brüt ${tl(brut)} ₺ − SGK ${tl(sgk)} ₺ − Vergi ${tl(vergi)} ₺ = Net ? (₺)`, brut - sgk - vergi]; }) }) },
+      { ad: 'Giderleri sınıflandır', em: '🗂️', odul: 65, kur: (e, b) => M.eslestir(e, b, { yazi: 'Her gideri doğru hesap grubuyla eşle.', ciftler: [['⚡ Elektrik faturası', 'Genel gider'], ['🖊️ Kırtasiye', 'Ofis malzemesi'], ['👥 Personel maaşı', 'Personel gideri'], ['🥙 Metin Usta Kebap', 'Temsil / yemek gideri']] }) },
+      { ad: 'Hatalı faturaları bul', em: '🔍', odul: 75, kur: (e, b) => { const f = Array.from({ length: 6 }, (_, i) => { const ara = rnd(5, 50) * 100, kdv = ara * 0.2; return { no: 1040 + i, ara, kdv, top: ara + kdv }; }); karistir([...f.keys()]).slice(0, 2).forEach(i => { f[i].top += sec1([100, 200, -100, 500]); f[i].yanlis = true; }); M.sec(e, b, { yazi: 'Ara toplam + KDV, toplamı <b>tutmayan</b> 2 faturayı bul.', ogeler: f.map(x => ({ em: '🧾', alt: `#${x.no}: ${tl(x.ara)} + ${tl(x.kdv)} = ${tl(x.top)}`, dogru: !!x.yanlis })), sutun: 2 }); } },
+      { ad: 'Ödemeleri vade sırasına koy', em: '📆', odul: 60, kur: (e, b) => { const isler = karistir(['Kira', 'Elektrik', 'SGK primi', 'Vergi', 'Tedarikçi', 'İnternet', 'Su']).slice(0, 5); const gunler = karistir([...Array(28).keys()].map(x => x + 1)).slice(0, 5).sort((x, y) => x - y); M.sira(e, b, { yazi: 'Ödemeleri <b>vade tarihine göre</b> (en erken önce) öde.', ogeler: isler.map((s, i) => `${String(gunler[i]).padStart(2, '0')}.12 · ${s}`) }); } },
+      { ad: 'Tahsilatları işaretle', em: '🏦', odul: 55, kur: (e, b) => { const k = Array.from({ length: 9 }, () => ({ gelen: Math.random() < 0.45, t: rnd(5, 90) * 100 })); if (!k.some(x => x.gelen)) k[0].gelen = true; M.sec(e, b, { yazi: 'Banka ekstresinde müşterilerden <b>gelen</b> (+) paraları seç.', ogeler: k.map(x => ({ em: x.gelen ? '⬇️' : '⬆️', alt: `${x.gelen ? '+' : '−'}${tl(x.t)} ₺`, dogru: x.gelen })) }); } },
+      { ad: 'Tedarikçi IBAN\'ını gir', em: '🏧', odul: 65, kur: (e, b) => { const d = () => String(rnd(0, 9999)).padStart(4, '0'); M.yaz(e, b, { yazi: 'Ödeme için IBAN\'ı aynen yaz (boşluklarla birlikte):', metin: `TR${rnd(10, 99)} ${d()} ${d()} ${d()} ${d()} ${d()} ${String(rnd(0, 99)).padStart(2, '0')}`, kod: true }); } },
+      { ad: 'Kasa sayımı', em: '💰', odul: 60, kur: (e, b) => M.hesap(e, b, { sorular: Array.from({ length: 2 }, () => { const a = rnd(1, 9), c = rnd(1, 12), d = rnd(1, 15); return [`Kasada ${a} × 200 ₺, ${c} × 100 ₺, ${d} × 50 ₺ var. Toplam = ? (₺)`, a * 200 + c * 100 + d * 50]; }) }) },
+      { ad: 'Muhasebe soruları', em: '📚', odul: 65, kur: (e, b) => M.quiz(e, b, { banka: [
+        ['Türkiye\'de genel KDV oranı yüzde kaç?', ['20', '8', '1', '50'], 0],
+        ['Malın teslim edildiğini gösteren belge?', ['İrsaliye', 'Bordro', 'Bilanço', 'Kartvizit'], 0],
+        ['Şirketin varlık ve borçlarını gösteren tablo?', ['Bilanço', 'Menü', 'Takvim', 'Fatura'], 0],
+        ['Kasaya para girerse kasa hesabı ne olur?', ['Borçlanır (artar)', 'Alacaklanır', 'Kapanır', 'Değişmez'], 0],
+        ['Çalışanın maaş dökümüne ne denir?', ['Bordro', 'İrsaliye', 'Çek', 'Senet'], 0],
+        ['Gider fişi neden saklanır?', ['Vergi ve denetim için', 'Süs için', 'Kağıt biriksin diye', 'Gerek yok'], 0],
+      ] }) },
+    ],
   };
 
   const CLAUDE_ISLER = {
@@ -282,6 +327,8 @@ const Gorevler = (() => {
     bilgisayar: ['yedekleme betiği', 'kod inceleme notları', 'proje ilerleme raporu'],
     mekanik: ['bakım raporu', 'yedek parça sipariş e-postası', 'arıza tutanağı'],
     it: ['sunucu kesintisi açıklaması', 'yeni şifre kuralları duyurusu', 'yedekleme betiği'],
+    satis: ['sütölçer teklif e-postası', 'müşteri toplantı daveti', 'fuar sonrası takip e-postası'],
+    muhasebe: ['aylık gider raporu', 'ödeme hatırlatma e-postası', 'bütçe özeti'],
   };
 
   return { ROLLER, LISTE, CLAUDE_ISLER, etkinlikFn(f) { etkinlik = f; } };

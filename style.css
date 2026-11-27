@@ -63,7 +63,8 @@ label { font-weight: 800; font-size: 14px; }
 #ahDurum.var { color: #1a8a3a; }
 .secimBaslik small { font-weight: 700; opacity: .7; }
 .gorselSec { display: flex; gap: 8px; }
-.gorselSec.dikey { flex-direction: column; gap: 5px; }
+.gorselSec.dikey { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+.gorselSec.dikey button small { font-size: 11px; text-align: left; }
 .gorselSec button { flex: 1; display: grid; justify-items: center; gap: 0; padding: 6px 4px; background: #f4f7fb; border: 3px solid #c8d4e4; box-shadow: none; }
 .gorselSec.dikey button { display: flex; gap: 8px; align-items: center; justify-content: flex-start; padding: 6px 10px; }
 .gorselSec button .buyukEm { font-size: 24px; line-height: 1.2; }
