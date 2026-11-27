@@ -5,7 +5,7 @@
 // =============================================================
 
 const Oyun = (() => {
-  const SURUM = 7;   // sw.js ONBELLEK numarasıyla aynı tut
+  const SURUM = 8;   // sw.js ONBELLEK numarasıyla aynı tut
   const $ = id => document.getElementById(id);
   const OF = Ofis, K = Karakter;
   const dokun = matchMedia('(pointer: coarse)').matches;
@@ -274,7 +274,7 @@ const Oyun = (() => {
       if (O.patron) { K.sil(O.patron.K); Sahne.spriteSil(O.patron.isaret); Sahne.spriteSil(O.patron.balon); Sahne.scene.remove(O.patron.koni); }
       OF.KOLTUKLAR.forEach(k => Sahne.ekranCiz(k.no, 'kapali'));
       if (O.kurye) { K.sil(O.kurye.K); Sahne.spriteSil(O.kurye.balon); }
-      Sahne.yemekGoster(false); PC.mola(false);
+      Sahne.yemekGoster(false); PC.mola(false); Sahne.kapiAc(0);
     }
     O = null;
     $('pc').classList.add('gizli'); $('tahminPanel').classList.add('gizli'); $('eylemYazi').classList.add('gizli');
@@ -769,7 +769,8 @@ const Oyun = (() => {
 
   // ---------- Öğle arası: Metin Usta Kebap kuryesi ----------
   // Herkeste aynı oyun saatine göre çalışır (ağdan mesaj gerekmez).
-  const KURYE_YOL = [[5.5, 6.1], [5.5, 2.75], [1.0, 2.75]], KURYE_HIZ = 2.2, KURYE_BEKLE = 2.6;
+  // kapının dışındaki koridordan (z 8.4) girer, kapıdan geçer, masaya gelir
+  const KURYE_YOL = [[5.5, 8.4], [5.5, 6.1], [5.5, 2.75], [1.0, 2.75]], KURYE_HIZ = 2.2, KURYE_BEKLE = 2.6;
   const yolUz = KURYE_YOL.slice(1).reduce((t, p, i) => t + Math.hypot(p[0] - KURYE_YOL[i][0], p[1] - KURYE_YOL[i][1]), 0);
   function yolNokta(d) {   // yol üzerinde d metre ilerideki nokta ve yön
     for (let i = 1; i < KURYE_YOL.length; i++) {
@@ -818,6 +819,10 @@ const Oyun = (() => {
         if (ku.balon) ku.balon.position.set(p.x, 2.7, p.z);
       }
     }
+    // kapı: kurye kapıya yakınken ya da koridordayken açılır, uzaklaşınca / gidince kapanır
+    const kapiHedef = O.kurye && O.kurye.K.position.z > 4.9 ? 1 : 0;
+    if (kapiHedef !== (O.kapiHedef || 0)) { O.kapiHedef = kapiHedef; Ses.kapi(kapiHedef === 1, sesGucu(5.5, 6.4)); }
+    const ka = Sahne.kapiAci; if (ka !== kapiHedef) Sahne.kapiAc(ka + Math.sign(kapiHedef - ka) * Math.min(Math.abs(kapiHedef - ka), dt * 2.4));
     // tabaklar: kurye bıraktıktan sonra molanın sonuna kadar masada
     const yemek = tau >= gelis + 0.6 && O.t < tSon;
     if (yemek !== !!O.yemekVar) { O.yemekVar = yemek; Sahne.yemekGoster(yemek); }

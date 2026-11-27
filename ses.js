@@ -124,6 +124,11 @@ const Ses = (() => {
         sesli(330 * p, 850, 1350, 0.4, 0.16 * k, 0.13, 250 * p);
       }
     },
+    // kapı: açılırken menteşe gıcırtısı, kapanırken tok "küt"
+    kapi(acik, k = 1) {
+      if (acik) { ton(420, 0.5, 'sawtooth', 0.03 * k, 680); gurultu(0.45, 0.05 * k, 1800, 'bandpass', 0, 6, 2600, 0.05); }
+      else { gurultu(0.18, 0.35 * k, 260, 'lowpass', 0.05); ton(90, 0.18, 'sine', 0.25 * k, 50, 0.05); gurultu(0.05, 0.12 * k, 2500, 'bandpass', 0.05, 3); }
+    },
     salla() { gurultu(0.14, 0.12, 1200, 'bandpass', 0, 1.5, 3000, 0.08); },
     adim(k = 1) { gurultu(0.06, 0.05 * k, 600 + Math.random() * 300, 'lowpass', 0, 1); },
     klavye() { gurultu(0.025, 0.07, 3500 + Math.random() * 1500, 'bandpass', 0, 3); },

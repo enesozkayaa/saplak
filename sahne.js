@@ -71,7 +71,24 @@ const Sahne = (() => {
     // Duvarlar
     const duvarM = lam(0xece4d4);
     const duvar = (w, x, z, ry) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), duvarM); m.position.set(x, h / 2, z); m.rotation.y = ry; m.receiveShadow = true; scene.add(m); return m; };
-    duvar(x2 - x1, 0, z1, 0); duvar(x2 - x1, 0, z2, Math.PI); duvar(z2 - z1, x1, 0, Math.PI / 2); duvar(z2 - z1, x2, 0, -Math.PI / 2);
+    duvar(x2 - x1, 0, z1, 0); duvar(z2 - z1, x1, 0, Math.PI / 2); duvar(z2 - z1, x2, 0, -Math.PI / 2);
+    // Güney duvarı: kapının olduğu yerde boşluk var (kapı açılınca koridor görünür)
+    {
+      const K = KAPI, sol = K.x1 - x1, sag = x2 - K.x2;
+      const parca = (w, hh, x, y) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, hh), duvarM); m.position.set(x, y, z2); m.rotation.y = Math.PI; m.receiveShadow = true; scene.add(m); };
+      parca(sol, h, x1 + sol / 2, h / 2); parca(sag, h, K.x2 + sag / 2, h / 2); parca(K.x2 - K.x1, h - K.h, (K.x1 + K.x2) / 2, K.h + (h - K.h) / 2);
+      // Kapının dışındaki kısa koridor: zemin, tavan, yan duvarlar, arka duvar ve bir lamba
+      const kd = 2.4, kx = (K.x1 + K.x2) / 2, kw = K.x2 - K.x1 + 0.8;
+      const koridorM = lam(0xd8d0c0);
+      const z0 = new THREE.Mesh(new THREE.PlaneGeometry(kw, kd), lam(0x8a8478)); z0.rotation.x = -Math.PI / 2; z0.position.set(kx, 0.001, z2 + kd / 2); scene.add(z0);
+      const t0 = new THREE.Mesh(new THREE.PlaneGeometry(kw, kd), koridorM); t0.rotation.x = Math.PI / 2; t0.position.set(kx, K.h + 0.3, z2 + kd / 2); scene.add(t0);
+      [[-1, Math.PI / 2], [1, -Math.PI / 2]].forEach(([s, ry]) => { const w0 = new THREE.Mesh(new THREE.PlaneGeometry(kd, K.h + 0.3), koridorM); w0.rotation.y = ry; w0.position.set(kx + s * kw / 2, (K.h + 0.3) / 2, z2 + kd / 2); scene.add(w0); });
+      const a0 = new THREE.Mesh(new THREE.PlaneGeometry(kw, K.h + 0.3), lam(0xc8beac)); a0.rotation.y = Math.PI; a0.position.set(kx, (K.h + 0.3) / 2, z2 + kd); scene.add(a0);
+      const l0 = new THREE.Mesh(kutuG(0.5, 0.03, 0.3), new THREE.MeshBasicMaterial({ color: 0xfffff0 })); l0.position.set(kx, K.h + 0.28, z2 + kd / 2); scene.add(l0);
+      // Kapı kasası
+      kutu(0.08, K.h, 0.14, 0x6a4424, K.x1 - 0.04, K.h / 2, z2, scene, false); kutu(0.08, K.h, 0.14, 0x6a4424, K.x2 + 0.04, K.h / 2, z2, scene, false);
+      kutu(K.x2 - K.x1 + 0.16, 0.08, 0.14, 0x6a4424, kx, K.h + 0.04, z2, scene, false);
+    }
     // süpürgelik
     kutu(x2 - x1, 0.1, 0.03, 0x5a4a3a, 0, 0.05, z1 + 0.015, scene, false); kutu(x2 - x1, 0.1, 0.03, 0x5a4a3a, 0, 0.05, z2 - 0.015, scene, false);
     kutu(0.03, 0.1, z2 - z1, 0x5a4a3a, x1 + 0.015, 0.05, 0, scene, false); kutu(0.03, 0.1, z2 - z1, 0x5a4a3a, x2 - 0.015, 0.05, 0, scene, false);
@@ -85,9 +102,12 @@ const Sahne = (() => {
       kutu(2.7, 0.08, 0.1, 0xf8f8f8, x, 1.0, z1 + 0.05, scene, false); kutu(2.7, 0.08, 0.1, 0xf8f8f8, x, 2.5, z1 + 0.05, scene, false);
       kutu(0.08, 1.5, 0.1, 0xf8f8f8, x - 1.33, 1.75, z1 + 0.05, scene, false); kutu(0.08, 1.5, 0.1, 0xf8f8f8, x + 1.33, 1.75, z1 + 0.05, scene, false); kutu(0.05, 1.5, 0.08, 0xf8f8f8, x, 1.75, z1 + 0.05, scene, false);
     }
-    // Güney duvarında kapı
-    kutu(1.2, 2.2, 0.06, 0x8a5a32, 5.5, 1.1, z2 - 0.03, scene, false);
-    kutu(0.08, 0.04, 0.08, 0xd8c060, 5.05, 1.05, z2 - 0.08, scene, false);
+    // Güney duvarında kapı: menteşesi sol kenarda, içeri (odaya doğru) açılır — Sahne.kapiAc(0..1)
+    kapiMentese = new THREE.Group(); kapiMentese.position.set(KAPI.x1, 0, z2 - 0.03); scene.add(kapiMentese);
+    const kw2 = KAPI.x2 - KAPI.x1;
+    kutu(kw2, KAPI.h, 0.06, 0x8a5a32, kw2 / 2, KAPI.h / 2, 0, kapiMentese, false);
+    kutu(0.08, 0.04, 0.08, 0xd8c060, kw2 - 0.15, 1.05, -0.05, kapiMentese, false);
+    kutu(0.08, 0.04, 0.08, 0xd8c060, kw2 - 0.15, 1.05, 0.05, kapiMentese, false);
     yaziPano('ÇIKIŞ', 5.5, 2.45, z2 - 0.04, Math.PI, 0.6, 0.2, '#1a8a3a', '#fff');
     // Doğu duvarında beyaz tahta
     kutu(0.05, 1.2, 2.6, 0xfafafa, x2 - 0.04, 1.6, 2.6, scene, false);
@@ -101,6 +121,10 @@ const Sahne = (() => {
       const s = new THREE.Mesh(new THREE.CircleGeometry(0.38, 32), new THREE.MeshBasicMaterial({ map: saatDoku })); s.position.set(x + (ry > 0 ? 0.01 : -0.01), y, z); s.rotation.y = ry; scene.add(s);
     });
   }
+  // Çıkış kapısı (güney duvarı)
+  const KAPI = { x1: 4.9, x2: 6.1, h: 2.2 };
+  let kapiMentese = null, kapiAci = 0;
+  function kapiAc(k) { kapiAci = Math.max(0, Math.min(1, k)); if (kapiMentese) kapiMentese.rotation.y = kapiAci * 1.5; }
   let saatDoku = null;
   function saatAyarla(dk) {
     dk = Math.floor(dk); if (!saatDoku || saatDoku.userData.dk === dk) return; saatDoku.userData.dk = dk;
@@ -302,7 +326,7 @@ const Sahne = (() => {
   function temizle(o) { o.traverse?.(c => { if (c.material?.map) c.material.map.dispose(); }); }
 
   return {
-    kur, render, etiketYap, baloncuk, saatAyarla, yemekGoster, spriteSil, sapEfekt, sarsinti, ekranCiz, temizle, RENKLER,
+    kur, render, etiketYap, baloncuk, saatAyarla, yemekGoster, kapiAc, KAPI, get kapiAci() { return kapiAci; }, spriteSil, sapEfekt, sarsinti, ekranCiz, temizle, RENKLER,
     get scene() { return scene; }, get camera() { return camera; }, get renderer() { return renderer; },
     get patronKoltuk() { return patronKoltuk; }, koltukG,
   };
