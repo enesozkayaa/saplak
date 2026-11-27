@@ -5,7 +5,7 @@
 // =============================================================
 
 const Oyun = (() => {
-  const SURUM = 6;   // sw.js ONBELLEK numarasıyla aynı tut
+  const SURUM = 7;   // sw.js ONBELLEK numarasıyla aynı tut
   const $ = id => document.getElementById(id);
   const OF = Ofis, K = Karakter;
   const dokun = matchMedia('(pointer: coarse)').matches;
@@ -89,7 +89,7 @@ const Oyun = (() => {
   Ag.on('hata', m => { $('girisDurum').textContent = m; $('lobiDurum').textContent = m; });
   Ag.on('oyuncular', () => { if (mod === 'ev') { secimDuzelt(); lobiYay(); } lobiCiz(); });
   Ag.on('mesaj', m => mesaj(m));
-  Ag.on('evMesaj', (m, id) => { if (m.tip === 'ah') { ahGeldi(id, m.veri); return; } if (m.tip === 'sec') { if (!O || O.bitti) lobiSec(id, m); return; } if (O && !O.bitti) Motor.girdi(id, m); });
+  Ag.on('evMesaj', (m, id) => { if (m.tip === 'oyundanCik') { if (O && !O.bitti) Motor.cikis(id); return; } if (m.tip === 'ah') { ahGeldi(id, m.veri); return; } if (m.tip === 'sec') { if (!O || O.bitti) lobiSec(id, m); return; } if (O && !O.bitti) Motor.girdi(id, m); });
   Ag.on('katildi', () => { if (mod === 'ev') ahYay(); });
   Ag.on('koptu', o => { if (mod === 'ev' && O && !O.bitti) Motor.cikis(o.id); });
   Ag.on('evKoptu', () => menuyeDon('Oda sahibiyle bağlantı koptu.'));
@@ -196,7 +196,7 @@ const Oyun = (() => {
   }
   [['secSure', 'sure', Number], ['secHuy', 'huy', String]].forEach(([el, k, f]) => $(el).querySelectorAll('button').forEach(b => { b.onclick = () => { if (!yonetici()) return; lobi.ayar[k] = f(b.dataset.v); Ses.tik(); lobiDegisti(); }; }));
   $('kodKopyalaBtn').onclick = () => { navigator.clipboard?.writeText(Ag.kod).then(() => { $('lobiDurum').textContent = 'Kod kopyalandı.'; }).catch(() => {}); };
-  $('lobiCikBtn').onclick = () => menuyeDon('');
+  $('lobiCikBtn').onclick = () => { if (mod === 'yerel' || confirm(mod === 'ev' ? 'Odayı kapatıp çıkılsın mı? Herkesin bağlantısı kopar.' : 'Odadan tamamen çıkılsın mı? Geri dönmek için kodu yeniden girmen gerekir.')) menuyeDon(''); };
   $('lobiMikBtn').onclick = mikDegistir;
   $('baslaBtn').onclick = baslat;
   function baslat() {
@@ -218,7 +218,21 @@ const Oyun = (() => {
     else { oyunTemizle(); ekranGoster('lobi'); lobiCiz(); }
   };
   $('tekrarBtn').onclick = () => { if (yonetici()) baslat(); };
-  $('cikBtn').onclick = () => { if (document.pointerLockElement) document.exitPointerLock(); if (confirm('Oyundan çıkılsın mı?')) menuyeDon(''); };
+  // 🚪 oyundayken: odadan ÇIKMAZ, bekleme odasına döner (bağlantı kalır, kodu yeniden girmek gerekmez)
+  $('cikBtn').onclick = () => {
+    if (document.pointerLockElement) document.exitPointerLock();
+    const lobiyeGec = yazi => { oyunTemizle(); ekranGoster('lobi'); lobiCiz(); if (yazi) $('lobiDurum').textContent = yazi; };
+    if (!O || O.bitti) { if (mod === 'ev') Ag.yayinla({ tip: 'lobiyeDon' }); else lobiyeGec(); return; }
+    if (yonetici()) {
+      if (!confirm('Mesaiyi bitirip herkesi bekleme odasına götürmek ister misin?\n(Kimse odadan çıkmaz; aynı odada yeniden başlatabilirsin.)')) return;
+      Motor.durdur();
+      if (mod === 'ev') Ag.yayinla({ tip: 'lobiyeDon' }); else lobiyeGec();
+    } else {
+      if (!confirm('Bekleme odasına dönülsün mü?\n(Odada kalırsın, kod girmen gerekmez; sonraki mesaiye otomatik katılırsın.)')) return;
+      Ag.eveGonder({ tip: 'oyundanCik' });
+      lobiyeGec('Bekleme odasındasın. Diğerlerinin mesaisi bitince oda sahibi yenisini başlatacak.');
+    }
+  };
   $('sesBtn').onclick = () => { const a = Ses.degistir(); $('sesBtn').textContent = a ? '🔊' : '🔇'; };
   $('sesBtn').textContent = Ses.acik ? '🔊' : '🔇';
   $('mikBtn').onclick = mikDegistir;
