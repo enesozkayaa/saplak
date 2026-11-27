@@ -12,7 +12,7 @@ const PC = (() => {
   const claude = { yaziyor: false, gorev: null, hazir: null, kuyruk: '', hedefEl: null };
 
   const ROLLER = Gorevler.ROLLER, GOREVLER = Gorevler.LISTE, CLAUDE_ISLER = Gorevler.CLAUDE_ISLER;
-  const IS_SAYI = 5;   // iş listesinde aynı anda kaç iş görünür
+  const IS_SAYI = 8;   // iş listesinde aynı anda kaç iş görünür
   const CLAUDE_ODUL = 150;
 
   function kur(r, geri) {

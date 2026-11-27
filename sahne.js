@@ -281,7 +281,7 @@ const Sahne = (() => {
     const g = c.getContext('2d'); g.font = '900 34px Nunito, Arial'; g.textAlign = 'center'; g.textBaseline = 'middle';
     const w = Math.min(250, g.measureText(yazi).width + 26);
     g.fillStyle = '#000a'; g.beginPath(); g.roundRect((256 - w) / 2, 8, w, 48, 14); g.fill();
-    g.fillStyle = renk; g.fillText(yazi, 128, 33);
+    g.fillStyle = renk; g.fillText(yazi, 128, 33, 230);   // uzun yazı kutuya sığsın diye sıkıştırılır
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
     const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, transparent: true })); s.scale.set(1.0, 0.25, 1); s.renderOrder = 10;
     scene.add(s); return s;

@@ -5,7 +5,7 @@
 // =============================================================
 
 const Oyun = (() => {
-  const SURUM = 11;   // sw.js ONBELLEK numarasıyla aynı tut
+  const SURUM = 12;   // sw.js ONBELLEK numarasıyla aynı tut
   const $ = id => document.getElementById(id);
   const OF = Ofis, K = Karakter;
   const dokun = matchMedia('(pointer: coarse)').matches;
@@ -275,6 +275,7 @@ const Oyun = (() => {
       OF.KOLTUKLAR.forEach(k => Sahne.ekranCiz(k.no, 'kapali'));
       if (O.kurye) { K.sil(O.kurye.K); Sahne.spriteSil(O.kurye.balon); }
       Sahne.yemekGoster(false); PC.mola(false); Sahne.kapiAc(0);
+      if (O.yerIsaret) { Sahne.spriteSil(O.yerIsaret.yazi); Sahne.scene.remove(O.yerIsaret.halka); }
     }
     O = null;
     $('pc').classList.add('gizli'); $('tahminPanel').classList.add('gizli'); $('eylemYazi').classList.add('gizli');
@@ -669,9 +670,11 @@ const Oyun = (() => {
       b.yaw += OF.aciFark(b.yaw, hedefYaw) * Math.min(1, dt * 12);
       OF.it(b);
       // diğer oyuncuların ve patronun içinden geçme
-      const it2 = (x, z) => { const dx = b.x - x, dz = b.z - z, d = Math.hypot(dx, dz); if (d < 0.6 && d > 1e-4) { b.x = x + dx / d * 0.6; b.z = z + dz / d * 0.6; } };
+      const it2 = (x, z, r = 0.6) => { const dx = b.x - x, dz = b.z - z, d = Math.hypot(dx, dz); if (d < r && d > 1e-4) { b.x = x + dx / d * r; b.z = z + dz / d * r; } };
       O.govdeler.forEach((c, no) => { if (no !== O.benNo && !O.cikti.has(no)) it2(c.s.x, c.s.z); });
       it2(O.patron.s.x, O.patron.s.z);
+      // sandalyelerin içinden geçme (boş olanlar biraz geride durur)
+      Sahne.koltukG.forEach(kg => { if (kg) it2(kg.position.x, kg.position.z, OF.SANDALYE_R + OF.GOVDE_R); });
       OF.it(b);
       if (!b.sinsi) { O.adimT -= dt; if (O.adimT <= 0) { O.adimT = 0.42; Ses.adim(0.7); } }
     }
@@ -855,6 +858,29 @@ const Oyun = (() => {
     if (yemek !== !!O.yemekVar) { O.yemekVar = yemek; Sahne.yemekGoster(yemek); }
   }
 
+  // ---------- "Senin masan" işareti ----------
+  // Ayaktayken kendi koltuğunun üstünde zıplayan sarı yazı (duvarların arkasından da görünür) ve yerde parlayan halka
+  function yerIsaretKare() {
+    const b = O.ben;
+    if (!b) return;
+    if (!O.yerIsaret) {
+      const yazi = Sahne.etiketYap(`👇 SENİN MASAN (${b.koltuk.no + 1})`, '#ffd84a'); yazi.scale.set(2.0, 0.5, 1);
+      const halka = new THREE.Mesh(new THREE.RingGeometry(0.34, 0.5, 32), new THREE.MeshBasicMaterial({ color: 0xffd84a, transparent: true, opacity: 0.7, depthWrite: false }));
+      halka.rotation.x = -Math.PI / 2; Sahne.scene.add(halka);
+      O.yerIsaret = { yazi, halka };
+    }
+    const goster = !b.oturuyor && !b.azar && !O.bitti, Y = O.yerIsaret;
+    Y.yazi.visible = Y.halka.visible = goster;
+    if (!goster) return;
+    const k = b.koltuk, y = OF.kalkYeri(k), t = performance.now() / 1000;
+    Y.yazi.position.set(k.x, 1.75 + Math.abs(Math.sin(t * 3)) * 0.25, k.z);
+    Y.halka.position.set(y.x, 0.02, y.z);
+    const s = 1 + Math.sin(t * 4) * 0.12; Y.halka.scale.set(s, s, s);
+    // koltuğuna yaklaşınca yazı küçülür (zaten oradasın)
+    const yakin = Math.hypot(b.x - y.x, b.z - y.z) < 1.2;
+    Y.yazi.material.opacity = yakin ? 0.55 : 1;
+  }
+
   let son = performance.now();
   function dongu(simdi) {
     const dt = Math.min(0.1, (simdi - son) / 1000); son = simdi;
@@ -874,7 +900,7 @@ const Oyun = (() => {
         }
         eylemCiz(); beklemeCiz();
       }
-      govdeKare(dt); patronKare(dt); molaKare(dt); kameraKare(dt); saatCiz();
+      govdeKare(dt); patronKare(dt); molaKare(dt); yerIsaretKare(); kameraKare(dt); saatCiz();
     } else {
       // menüde ofisi yavaşça gez
       const t = performance.now() / 9000, cam = Sahne.camera;

@@ -16,7 +16,9 @@ const Ofis = (() => {
     ...KOLTUK_X.map((x, i) => ({ no: i + 3, x, z: -1.5, yaw: 0 })),
   ];
   // Kalkınca koltuğun arkasında durursun
-  const kalkYeri = k => ({ x: k.x, z: k.z + Math.sign(k.z) * 0.75 });
+  // (sandalye kalkınca 0.35 geri itilir; kalkan kişi sandalyenin hemen arkasında, içinde değil)
+  const kalkYeri = k => ({ x: k.x, z: k.z + Math.sign(k.z) * 0.95 });
+  const SANDALYE_R = 0.26;   // sandalyenin çarpışma yarıçapı
 
   // Patron: masası batı duvarında; koltuğunda bize (masaya) sırtı dönük oturur.
   const PATRON = {
@@ -153,6 +155,6 @@ const Ofis = (() => {
 
   const aciFark =(a, b) => { let d = b - a; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return d; };
 
-  return { MESAI, saatDk, dkdenT, molaMi, ODA, MASA, KOLTUKLAR, kalkYeri, PATRON, KUTULAR, GOVDE_R, it, yol, devriye, gorunur, gorur, arkasinda, SAPLAK_MENZIL, aciFark, DUGUMLER };
+  return { MESAI, saatDk, dkdenT, molaMi, ODA, MASA, KOLTUKLAR, kalkYeri, SANDALYE_R, PATRON, KUTULAR, GOVDE_R, it, yol, devriye, gorunur, gorur, arkasinda, SAPLAK_MENZIL, aciFark, DUGUMLER };
 })();
 if (typeof module !== 'undefined') module.exports = Ofis;

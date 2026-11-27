@@ -321,6 +321,92 @@ const Gorevler = (() => {
     ],
   };
 
+  // ---------------- Ek görevler (her mesleğe 5 tane daha) ----------------
+  const EK = {
+    mekanik: [
+      { ad: 'Fren balatalarını kontrol et', em: '🛑', odul: 60, kur: (e, b) => { const v = Array.from({ length: 9 }, () => sec1([1.5, 2, 2.5, 4, 5, 6, 7, 8])); if (!v.some(x => x < 3)) v[0] = 2; M.sec(e, b, { yazi: 'Kalınlığı <b>3 mm\'nin altına</b> düşmüş balataları seç (değişecek).', ogeler: v.map(x => ({ em: '🟫', alt: String(x).replace('.', ',') + ' mm', dogru: x < 3 })) }); } },
+      { ad: 'Zayıf aküleri bul', em: '🔋', odul: 55, kur: (e, b) => { const v = Array.from({ length: 9 }, () => sec1([11.6, 11.9, 12.1, 12.4, 12.6, 12.7, 12.8])); if (!v.some(x => x < 12.4)) v[0] = 11.9; M.sec(e, b, { yazi: 'Voltajı <b>12,4 V\'un altında</b> olan zayıf aküleri seç.', ogeler: v.map(x => ({ em: '🔋', alt: String(x).replace('.', ',') + ' V', dogru: x < 12.4 })) }); } },
+      { ad: 'Yağ filtresi değişimi', em: '🛢️', odul: 60, kur: (e, b) => M.sira(e, b, { yazi: 'Yağ ve filtre değişimini <b>doğru sırayla</b> yap.', ogeler: ['🔥 Motoru biraz ısıt', '🔩 Karter tapasını aç', '🛢️ Eski yağı boşalt', '🔧 Filtreyi değiştir', '🫗 Yeni yağı doldur'] }) },
+      { ad: 'Hidrolik basıncı ayarla', em: '💧', odul: 55, kur: (e, b) => { const h = rnd(80, 180); M.kaydir(e, b, { yazi: `Hidrolik presin basıncını <b>${h} bar</b> yap (±2).`, min: 0, max: 250, hedef: h, birim: 'bar', renk: '#2a7ae8' }); } },
+      { ad: 'Parçaya uygun aleti eşle', em: '🧰', odul: 60, kur: (e, b) => M.eslestir(e, b, { yazi: 'Her parçayı sökmek için doğru aletle eşle.', ciftler: [['🛞 Bijon somunu', 'Bijon anahtarı'], ['⚡ Buji', 'Buji anahtarı'], ['🛢️ Yağ filtresi', 'Filtre anahtarı'], ['⚙️ Rulman', 'Çektirme']] }) },
+    ],
+    makine: [
+      { ad: 'Konveyör hız hesabı', em: '🏃', odul: 70, kur: (e, b) => M.hesap(e, b, { ipucu: 'Hız = Yol / Zaman', sorular: Array.from({ length: 3 }, () => { const v = rnd(2, 12), t = rnd(2, 10); return [`${v * t} m yol ${t} saniyede alınırsa hız = ? (m/s)`, v]; }) }) },
+      { ad: 'Motor gücü hesabı', em: '⚡', odul: 75, kur: (e, b) => M.hesap(e, b, { ipucu: 'Güç = Kuvvet × Hız', sorular: Array.from({ length: 3 }, () => { const f = rnd(2, 30) * 100, v = rnd(1, 5); return [`${tl(f)} N kuvvet, ${v} m/s hız → güç = ? (W)`, f * v]; }) }) },
+      { ad: 'Kaynak işlemi sırası', em: '🔥', odul: 60, kur: (e, b) => M.sira(e, b, { yazi: 'Kaynak işini <b>güvenli sırayla</b> yap.', ogeler: ['🥽 Maske ve eldiven tak', '🧽 Yüzeyi temizle', '📐 Parçaları hizala', '🔥 Kaynağı yap', '❄️ Soğumasını bekle'] }) },
+      { ad: 'Birim dönüşümü', em: '📐', odul: 60, kur: (e, b) => M.hesap(e, b, { sorular: Array.from({ length: 3 }, () => { const t = rnd(0, 2), n = rnd(2, 90); return t === 0 ? [`${n} cm kaç mm?`, n * 10] : t === 1 ? [`${n * 1000} mm kaç m?`, n] : [`${n} m kaç cm?`, n * 100]; }) }) },
+      { ad: 'Doğru rulmanı seç', em: '⚙️', odul: 65, kur: (e, b) => M.quiz(e, b, { banka: [
+        ['Hem eksenel hem radyal yük taşıyan rulman?', ['Konik makaralı rulman', 'Plastik burç', 'Lastik takoz', 'Yay'], 0],
+        ['Rulmanın ömrünü en çok ne kısaltır?', ['Yağsız ve kirli çalışma', 'Boyamak', 'Etiket yapıştırmak', 'Az kullanmak'], 0],
+        ['Yüksek devirli küçük motor için?', ['Sabit bilyalı rulman', 'Kaymalı yatak (kurşun)', 'Halat', 'Zincir'], 0],
+        ['Rulman takarken nereye vurulur?', ['Sıkı geçen bileziğe, takma aparatıyla', 'Bilyelere', 'Kafesine', 'Hiçbir yere bakmadan'], 0],
+        ['6205 kodundaki "05" neyi gösterir?', ['Mil çapını (25 mm)', 'Rengi', 'Fiyatı', 'Ağırlığı'], 0],
+      ] }) },
+    ],
+    elektronik: [
+      { ad: 'Paralel direnç hesabı', em: '🔀', odul: 75, kur: (e, b) => M.hesap(e, b, { ipucu: 'İki eşit direnç paralel: R / 2', sorular: Array.from({ length: 3 }, () => { const r = sec1([10, 20, 44, 100, 220, 470, 1000]); return [`${r} Ω ile ${r} Ω paralel bağlanırsa = ? (ohm)`, r / 2]; }) }) },
+      { ad: 'Güç tüketimi hesabı', em: '🔌', odul: 70, kur: (e, b) => M.hesap(e, b, { ipucu: 'P = V × I', sorular: Array.from({ length: 3 }, () => { const v = sec1([5, 12, 24, 220]), i = sec1([0.5, 1, 2, 3]); return [`${v} V gerilim, ${String(i).replace('.', ',')} A akım → güç = ? (W)`, v * i]; }) }) },
+      { ad: 'Doğru sigortayı seç', em: '🧯', odul: 60, kur: (e, b) => M.quiz(e, b, { banka: [
+        ['Normalde 2 A çeken cihaza hangi sigorta?', ['2,5 A', '0,5 A', '20 A', 'Sigortasız'], 0],
+        ['Sigorta attıysa ilk ne yapılır?', ['Sebebi (kısa devre) aranır', 'Tel sarılır', 'Daha büyüğü takılır', 'Hiçbir şey'], 0],
+        ['Sigorta devreye nasıl bağlanır?', ['Seri', 'Paralel', 'Bağlanmaz', 'Toprağa'], 0],
+        ['Kısa devre ne demek?', ['Akımın dirençsiz yoldan geçmesi', 'Kablo kısalığı', 'Elektrik kesintisi', 'Pil bitmesi'], 0],
+        ['Kaçak akım rölesi neyi korur?', ['İnsanı elektrik çarpmasından', 'Lambayı', 'Faturayı', 'Kabloyu boyadan'], 0],
+      ] }) },
+      { ad: 'Kablo renklerini eşle', em: '🌈', odul: 60, kur: (e, b) => M.eslestir(e, b, { yazi: 'Her kablo rengini görevine eşle.', ciftler: [['🟤 Kahverengi', 'Faz'], ['🔵 Mavi', 'Nötr'], ['🟢🟡 Sarı-yeşil', 'Toprak'], ['🔴 Kırmızı (DC)', 'Artı (+)']] }) },
+      { ad: 'Havya sıcaklığını ayarla', em: '🌡️', odul: 50, kur: (e, b) => { const h = sec1([300, 320, 340, 350, 370]); M.kaydir(e, b, { yazi: `Lehim istasyonunu <b>${h} °C</b> yap (±5).`, min: 150, max: 450, hedef: h, tol: 5, birim: '°C', renk: '#e84a3a' }); } },
+    ],
+    bilgisayar: [
+      { ad: 'Döngünün çıktısını bil', em: '🔁', odul: 65, kur: (e, b) => M.quiz(e, b, { banka: [
+        ['for (i = 0; i < 3; i++) yaz(i) → ekranda ne çıkar?', ['0 1 2', '1 2 3', '0 1 2 3', '3'], 0],
+        ['x = 5; x = x + 2; yaz(x) → ?', ['7', '5', '52', '2'], 0],
+        ['"Ali" + "Can" → ?', ['"AliCan"', '"Ali Can"', 'Hata', '0'], 0],
+        ['10 % 3 (mod) → ?', ['1', '3', '0', '3,33'], 0],
+        ['[4, 8, 15][1] → ?', ['8', '4', '15', 'Hata'], 0],
+        ['true && false → ?', ['false', 'true', '1', 'Hata'], 0],
+      ] }) },
+      { ad: 'Onaltılık sayıyı çevir', em: '🔢', odul: 70, kur: (e, b) => M.hesap(e, b, { ipucu: 'A=10 … F=15, 0x10 = 16', sorular: Array.from({ length: 3 }, () => { const n = rnd(10, 255); return [`0x${n.toString(16).toUpperCase()} (onaltılık) = ? (onluk)`, n]; }) }) },
+      { ad: 'Fonksiyon adını yaz', em: '✍️', odul: 60, kur: (e, b) => M.yaz(e, b, { yazi: 'Yeni fonksiyonun adını <b>aynen</b> yaz:', metin: sec1(['maasHesapla()', 'sutOlcumuKaydet()', 'patronGeliyorMu()', 'kahveMolasiVer()', 'saplakSayisiniGetir()', 'raporuGonder()']), kod: true }) },
+      { ad: 'Yavaş sorguları bul', em: '🐢', odul: 65, kur: (e, b) => { const v = Array.from({ length: 9 }, () => sec1([12, 35, 80, 140, 320, 650, 900, 1500])); if (!v.some(x => x >= 500)) v[0] = 900; M.sec(e, b, { yazi: '<b>500 ms ve üstü</b> süren yavaş SQL sorgularını seç.', ogeler: v.map((x, i) => ({ em: '🗄️', alt: `sorgu_${i + 1} · ${x} ms`, dogru: x >= 500 })) }); } },
+      { ad: 'Kodu GitHub\'a gönder', em: '🚀', odul: 60, kur: (e, b) => M.sira(e, b, { yazi: 'Değişikliği <b>doğru git sırasıyla</b> gönder.', ogeler: ['git pull', 'git add .', 'git commit -m "..."', 'git push'] }) },
+    ],
+    it: [
+      { ad: 'Yazıcı tonerini değiştir', em: '🖨️', odul: 55, kur: (e, b) => M.sira(e, b, { yazi: 'Toneri <b>doğru sırayla</b> değiştir.', ogeler: ['📂 Ön kapağı aç', '⬅️ Eski toneri çıkar', '🔄 Yeni toneri salla', '➡️ Yeni toneri tak', '📂 Kapağı kapat'] }) },
+      { ad: 'Spam e-postaları ayıkla', em: '🗑️', odul: 60, kur: (e, b) => { const iyi = ['Toplantı notları', 'Fatura #1047', 'Sütölçer siparişi', 'İzin talebi', 'Haftalık rapor', 'Müşteri sorusu']; const spam = ['BEDAVA iPhone kazandınız!!!', 'Prens mirası sizi bekliyor', 'Şifrenizi hemen doğrulayın', 'ZAYIFLAMA mucizesi']; const s = karistir(spam).slice(0, 3); M.sec(e, b, { yazi: '<b>Spam</b> (sahte) e-postaları seç ve sil.', ogeler: karistir([...karistir(iyi).slice(0, 6).map(x => ({ em: '✉️', alt: x })), ...s.map(x => ({ em: '✉️', alt: x, dogru: true }))]) }); } },
+      { ad: 'Lisans anahtarını gir', em: '🗝️', odul: 60, kur: (e, b) => { const p = () => Array.from({ length: 5 }, () => 'ABCDEFGHJKMNPQRSTVWXYZ23456789'[rnd(0, 29)]).join(''); M.yaz(e, b, { yazi: 'Ofis programının lisans anahtarını aynen gir:', metin: `${p()}-${p()}-${p()}`, kod: true }); } },
+      { ad: 'Wi-Fi sinyalini ayarla', em: '📶', odul: 50, kur: (e, b) => { const h = rnd(40, 95); M.kaydir(e, b, { yazi: `Modemin yayın gücünü <b>%${h}</b> yap (±2).`, min: 0, max: 100, hedef: h, birim: '%', renk: '#2aa860' }); } },
+      { ad: 'Kısayol soruları', em: '⌨️', odul: 60, kur: (e, b) => M.quiz(e, b, { banka: [
+        ['Ctrl + C ne yapar?', ['Kopyalar', 'Kapatır', 'Siler', 'Yazdırır'], 0],
+        ['Ctrl + Z ne yapar?', ['Son işlemi geri alır', 'Kaydeder', 'Yakınlaştırır', 'Kapatır'], 0],
+        ['Windows + L ne yapar?', ['Bilgisayarı kilitler', 'Kapatır', 'Hesap makinesi açar', 'Sesi kapatır'], 0],
+        ['Ctrl + S ne yapar?', ['Kaydeder', 'Siler', 'Seçer', 'Arar'], 0],
+        ['Alt + Tab ne yapar?', ['Açık pencereler arasında geçer', 'Kapatır', 'Kopyalar', 'Yazdırır'], 0],
+        ['Ctrl + F ne yapar?', ['Metin içinde arar', 'Kaydeder', 'Yeni dosya açar', 'Yazdırır'], 0],
+      ] }) },
+    ],
+    satis: [
+      { ad: 'Satış primini hesapla', em: '🤑', odul: 70, kur: (e, b) => M.hesap(e, b, { ipucu: 'Prim = satış × %5', sorular: Array.from({ length: 3 }, () => { const s = rnd(2, 40) * 1000; return [`${tl(s)} ₺ satıştan %5 prim = ? (₺)`, s * 0.05]; }) }) },
+      { ad: 'Yıllık bakım sözleşmesi', em: '📑', odul: 70, kur: (e, b) => M.hesap(e, b, { sorular: Array.from({ length: 2 }, () => { const a = sec1([750, 1000, 1250, 1500, 2000]); return [`Sütölçer bakımı aylık ${tl(a)} ₺. Yıllık sözleşme = ? (₺)`, a * 12]; }) }) },
+      { ad: 'Kampanya listesini hazırla', em: '📣', odul: 55, kur: (e, b) => { const sut = ['Yıldız Süt Çiftliği', 'Bereket Mandıra', 'Akdağ Süt', 'Pınar Ahır', 'Ova Süt Çiftliği']; const diger = ['Mavi Kırtasiye', 'Lezzet Pastanesi', 'Hızlı Kargo', 'Tekno Market', 'Güneş Oto']; M.sec(e, b, { yazi: 'Sütölçer kampanyası sadece <b>süt çiftliklerine</b> gidecek. Onları seç.', ogeler: karistir([...karistir(sut).slice(0, 4).map(x => ({ em: '🐄', alt: x, dogru: true })), ...karistir(diger).slice(0, 5).map(x => ({ em: '🏢', alt: x }))]) }); } },
+      { ad: 'Müşteri itirazını karşıla', em: '🗣️', odul: 65, kur: (e, b) => M.quiz(e, b, { banka: [
+        ['"Fan çok ses yapar mı?" diyen müşteriye?', ['Sessiz modelin desibel değerini ve videosunu göstermek', '"Bilmem"', '"Kulaklık takın"', 'Konuyu değiştirmek'], 0],
+        ['"Şimdi bütçemiz yok" diyen müşteriye?', ['Taksit / kiralama seçeneği sunmak', 'Israr edip tekrar tekrar aramak', 'Fiyatı gizlemek', 'Kızmak'], 0],
+        ['"Rakip daha ucuz" diyen müşteriye?', ['Garanti, servis ve verim farkını anlatmak', '"O zaman ondan alın"', 'Rakibi kötülemek', 'Hemen %50 indirim'], 0],
+        ['"Düşüneyim" diyen müşteriye?', ['Hangi konuda tereddüt ettiğini sormak', 'Telefonu kapatmak', 'Hemen sözleşme göndermek', 'Bir daha aramamak'], 0],
+        ['"Küpe hayvanı rahatsız eder mi?" sorusuna?', ['Hafif ve hayvan dostu olduğunu, referansları anlatmak', '"Eder ama olsun"', 'Cevapsız bırakmak', 'Şaka yapmak'], 0],
+      ] }) },
+      { ad: 'Müşteri telefonunu kaydet', em: '📱', odul: 55, kur: (e, b) => { const d = n => String(rnd(0, 10 ** n - 1)).padStart(n, '0'); M.yaz(e, b, { yazi: 'Fuarda tanıştığın çiftçinin numarasını rehbere aynen kaydet:', metin: `05${rnd(30, 55)} ${d(3)} ${d(2)} ${d(2)}`, kod: true }); } },
+    ],
+    muhasebe: [
+      { ad: 'Döviz çevirisi', em: '💱', odul: 70, kur: (e, b) => M.hesap(e, b, { sorular: Array.from({ length: 3 }, () => { const usd = rnd(5, 120) * 10, kur = sec1([32, 34, 35, 36, 40]); return [`${tl(usd)} dolar, kur ${kur} ₺ → kaç ₺?`, usd * kur]; }) }) },
+      { ad: 'Amortisman hesabı', em: '📉', odul: 75, kur: (e, b) => M.hesap(e, b, { ipucu: 'Yıllık amortisman = Fiyat / Ömür', sorular: Array.from({ length: 3 }, () => { const omur = sec1([4, 5, 8, 10]), yil = rnd(5, 60) * 1000; return [`${tl(yil * omur)} ₺'lik makine, ${omur} yıl ömür → yıllık amortisman = ? (₺)`, yil]; }) }) },
+      { ad: 'Faturaları tarihe göre diz', em: '🗃️', odul: 55, kur: (e, b) => { const g = karistir([...Array(28).keys()].map(x => x + 1)).slice(0, 5).sort((x, y) => x - y); const ay = sec1(['01', '02', '03', '10', '11']); M.sira(e, b, { yazi: 'Faturaları dosyaya <b>en eski tarihten</b> başlayarak yerleştir.', ogeler: g.map(x => `🧾 ${String(x).padStart(2, '0')}.${ay}.2026 · #${rnd(1000, 1999)}`) }); } },
+      { ad: 'Belgeleri eşleştir', em: '📎', odul: 60, kur: (e, b) => M.eslestir(e, b, { yazi: 'Her belgeyi ne işe yaradığıyla eşle.', ciftler: [['🧾 Fatura', 'Satışın belgesi'], ['🚚 İrsaliye', 'Malın sevk belgesi'], ['🏦 Dekont', 'Banka işlem belgesi'], ['💵 Bordro', 'Maaş belgesi']] }) },
+      { ad: 'Stok sayımı', em: '📦', odul: 60, kur: (e, b) => M.hesap(e, b, { ipucu: 'Kalan = Başlangıç + Giren − Çıkan', sorular: Array.from({ length: 3 }, () => { const bas = rnd(20, 200), gir = rnd(10, 100), cik = rnd(5, bas); const urun = sec1(['sütölçer', 'ahır fanı', 'akıllı küpe', 'yem robotu']); return [`Depoda ${bas} ${urun} vardı, ${gir} geldi, ${cik} satıldı. Kalan = ?`, bas + gir - cik]; }) }) },
+    ],
+  };
+  Object.entries(EK).forEach(([r, l]) => LISTE[r].push(...l));
+
   const CLAUDE_ISLER = {
     makine: ['proje ilerleme raporu', 'statik hesap özeti', 'toplantı tutanağı'],
     elektronik: ['devre test raporu', 'ürün kullanım kılavuzu', 'toplantı tutanağı'],
