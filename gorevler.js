@@ -407,6 +407,97 @@ const Gorevler = (() => {
   };
   Object.entries(EK).forEach(([r, l]) => LISTE[r].push(...l));
 
+  // ---------------- Ek görevler 2 (her mesleğe 5 tane daha → 20'şer) ----------------
+  const EK2 = {
+    mekanik: [
+      { ad: 'Zincir gerginliğini ayarla', em: '⛓️', odul: 55, kur: (e, b) => { const h = rnd(15, 35); M.kaydir(e, b, { yazi: `Konveyör zincirinde boşluk <b>${h} mm</b> olsun (±1).`, min: 0, max: 50, hedef: h, tol: 1, birim: 'mm', renk: '#666' }); } },
+      { ad: 'Kirli filtreleri değiştir', em: '🌫️', odul: 55, kur: (e, b) => { const v = Array.from({ length: 9 }, () => rnd(10, 98)); if (!v.some(x => x >= 70)) v[0] = 85; M.sec(e, b, { yazi: 'Kirliliği <b>%70 ve üstü</b> olan kompresör filtrelerini seç.', ogeler: v.map(x => ({ em: x >= 70 ? '🟤' : '⚪', alt: `%${x} kirli`, dogru: x >= 70 })) }); } },
+      { ad: 'Lastik değiştir', em: '🛞', odul: 60, kur: (e, b) => M.sira(e, b, { yazi: 'Forkliftin lastiğini <b>doğru sırayla</b> değiştir.', ogeler: ['🔓 Bijonları biraz gevşet', '⬆️ Kriko ile kaldır', '🔩 Bijonları sök', '🛞 Yeni lastiği tak', '⬇️ İndir ve bijonları sık'] }) },
+      { ad: 'Arızayı sebebiyle eşle', em: '🩺', odul: 65, kur: (e, b) => M.eslestir(e, b, { yazi: 'Her arıza belirtisini en olası sebebiyle eşle.', ciftler: [['🌡️ Motor çok ısınıyor', 'Soğutma suyu az'], ['🔊 Frende cızırtı', 'Balata bitmiş'], ['🔋 Akü sürekli bitiyor', 'Şarj dinamosu arızalı'], ['📳 Makine titriyor', 'Balans / ayar bozuk']] }) },
+      { ad: 'İş güvenliği soruları', em: '🦺', odul: 60, kur: (e, b) => M.quiz(e, b, { banka: [
+        ['Taşlama yaparken mutlaka ne takılır?', ['Koruyucu gözlük', 'Kravat', 'Saat', 'Kolye'], 0],
+        ['Bakım öncesi makineye ne yapılır?', ['Enerjisi kesilip kilitlenir', 'Hızlandırılır', 'Boyanır', 'Hiçbir şey'], 0],
+        ['Ağır parça nasıl kaldırılır?', ['Dizler bükülerek, sırt düz', 'Belden eğilerek', 'Tek elle', 'Fırlatarak'], 0],
+        ['Yağ dökülen zemin ne yapılır?', ['Hemen temizlenip uyarı konur', 'Bırakılır', 'Üstüne halı serilir', 'Patrona söylenmez'], 0],
+        ['Yangın tüpü nerede durmalı?', ['Görünür ve kolay ulaşılır yerde', 'Dolapta kilitli', 'Bodrumda', 'Arabada'], 0],
+      ] }) },
+    ],
+    makine: [
+      { ad: 'Tank hacmini hesapla', em: '🛢️', odul: 70, kur: (e, b) => M.hesap(e, b, { ipucu: 'Hacim = en × boy × yükseklik', sorular: Array.from({ length: 3 }, () => { const a = rnd(1, 5), c = rnd(1, 4), h = rnd(1, 3); return [`${a} m × ${c} m × ${h} m tank = ? (m³)`, a * c * h]; }) }) },
+      { ad: 'Sac plaka alanı', em: '⬜', odul: 60, kur: (e, b) => M.hesap(e, b, { ipucu: 'Alan = en × boy', sorular: Array.from({ length: 3 }, () => { const a = rnd(2, 12), c = rnd(2, 12); return [`${a} m × ${c} m sac plaka = ? (m²)`, a * c]; }) }) },
+      { ad: 'Basınç hesabı', em: '🗜️', odul: 75, kur: (e, b) => M.hesap(e, b, { ipucu: 'Basınç = Kuvvet / Alan', sorular: Array.from({ length: 3 }, () => { const p = rnd(2, 40) * 10, a = sec1([2, 4, 5, 10]); return [`${tl(p * a)} N kuvvet ${a} m² alana uygulanırsa basınç = ? (Pa)`, p]; }) }) },
+      { ad: 'Teknik resim soruları', em: '📘', odul: 65, kur: (e, b) => M.quiz(e, b, { banka: [
+        ['Teknik resimde gizli kenarlar nasıl çizilir?', ['Kesik çizgiyle', 'Kalın çizgiyle', 'Kırmızıyla', 'Hiç çizilmez'], 0],
+        ['Eksen çizgisi hangi çizgi tipidir?', ['Noktalı-kesik (ince)', 'Kalın sürekli', 'Dalgalı', 'Zikzak'], 0],
+        ['Ölçek 1:2 ne demek?', ['Çizim gerçeğin yarısı kadar', 'Çizim iki kat büyük', 'Gerçek boyut', 'Ölçü yok'], 0],
+        ['Ø işareti neyi gösterir?', ['Çap', 'Açı', 'Yarıçap', 'Derinlik'], 0],
+        ['R işareti neyi gösterir?', ['Yarıçap', 'Çap', 'Yüzey', 'Malzeme'], 0],
+        ['Ön görünüşün üstünde hangi görünüş yer alır (Avrupa yöntemi)?', ['Alt görünüş', 'Sol görünüş', 'Arka görünüş', 'Hiçbiri'], 0],
+      ] }) },
+      { ad: 'Parça ağırlığını hesapla', em: '⚖️', odul: 70, kur: (e, b) => M.hesap(e, b, { ipucu: 'Ağırlık = Hacim × Yoğunluk', sorular: Array.from({ length: 3 }, () => { const v = sec1([0.5, 1, 2, 3, 4]), y = sec1([1000, 2700, 7850]); const ad = { 1000: 'su', 2700: 'alüminyum', 7850: 'çelik' }[y]; return [`${String(v).replace('.', ',')} m³ ${ad} (yoğunluk ${tl(y)} kg/m³) = ? (kg)`, v * y]; }) }) },
+    ],
+    elektronik: [
+      { ad: 'Pil ömrünü hesapla', em: '🔋', odul: 70, kur: (e, b) => M.hesap(e, b, { ipucu: 'Saat = mAh / mA', sorular: Array.from({ length: 3 }, () => { const s = sec1([2, 4, 5, 10, 20]), i = sec1([50, 100, 200, 250]); return [`${tl(s * i)} mAh pil, cihaz ${i} mA çekiyor → kaç saat?`, s]; }) }) },
+      { ad: 'LED direnci hesapla', em: '💡', odul: 75, kur: (e, b) => M.hesap(e, b, { ipucu: 'R = (Besleme − LED gerilimi) / Akım', sorular: Array.from({ length: 3 }, () => { const v = sec1([5, 9, 12]), vl = 2, i = sec1([0.01, 0.02]); return [`${v} V besleme, LED 2 V, akım ${i * 1000} mA → direnç = ? (ohm)`, (v - vl) / i]; }) }) },
+      { ad: 'Multimetre soruları', em: '📟', odul: 60, kur: (e, b) => M.quiz(e, b, { banka: [
+        ['Gerilim ölçerken multimetre nasıl bağlanır?', ['Paralel', 'Seri', 'Bağlanmaz', 'Toprağa'], 0],
+        ['Akım ölçerken multimetre nasıl bağlanır?', ['Seri', 'Paralel', 'Kısa devre', 'Ters'], 0],
+        ['Direnç ölçerken devrede ne olmalı?', ['Enerji kesik', 'Enerji açık', 'Su', 'Fan çalışıyor'], 0],
+        ['"Bip" sesi veren ölçüm modu?', ['Süreklilik (kısa devre) testi', 'Gerilim', 'Frekans', 'Sıcaklık'], 0],
+        ['V~ simgesi neyi ölçer?', ['Alternatif gerilim', 'Doğru akım', 'Direnç', 'Kapasite'], 0],
+      ] }) },
+      { ad: 'Devre sembollerini eşle', em: '🔣', odul: 60, kur: (e, b) => M.eslestir(e, b, { yazi: 'Her şema sembolünü doğru parçayla eşle.', ciftler: [['—▷|—', 'Diyot'], ['—/\\/\\/—', 'Direnç'], ['—| |—', 'Kondansatör'], ['⏚', 'Toprak']] }) },
+      { ad: 'Arızalı LED\'leri bul', em: '🚥', odul: 55, kur: (e, b) => { const v = Array.from({ length: 9 }, () => (Math.random() < 0.25 ? 0 : rnd(15, 22))); if (!v.some(x => x === 0)) v[0] = 0; M.sec(e, b, { yazi: 'Panelde <b>0 mA</b> çeken (yanmayan) LED\'leri seç.', ogeler: v.map(x => ({ em: x ? '🟢' : '⚫', alt: `${x} mA`, dogru: x === 0 })) }); } },
+    ],
+    bilgisayar: [
+      { ad: 'Algoritma hızı soruları', em: '⏱️', odul: 70, kur: (e, b) => M.quiz(e, b, { banka: [
+        ['Sıralı dizide ikili arama hızı?', ['O(log n)', 'O(n²)', 'O(n!)', 'O(2ⁿ)'], 0],
+        ['İç içe iki döngü genelde?', ['O(n²)', 'O(1)', 'O(log n)', 'O(n)'], 0],
+        ['Dizinin ilk elemanına erişim?', ['O(1)', 'O(n)', 'O(n²)', 'O(log n)'], 0],
+        ['Sırasız dizide bir eleman aramak?', ['O(n)', 'O(1)', 'O(log n)', 'O(n³)'], 0],
+        ['Hangisi daha hızlı büyür?', ['O(n²)', 'O(n)', 'O(log n)', 'O(1)'], 0],
+      ] }) },
+      { ad: 'Güçlü şifreleri seç', em: '🔐', odul: 60, kur: (e, b) => { const guclu = ['T4v!k-Sut#29', 'Kebap_2026!Q', 'mY$Fan8-Ahir', 'Q9!x-Kupe-71', 'Ofis#Saplak5']; const zayif = ['123456', 'sifre', 'patron', 'qwerty', 'ahmet1', '111111', 'admin']; M.sec(e, b, { yazi: 'Sadece <b>güçlü</b> şifreleri seç.', ogeler: karistir([...karistir(guclu).slice(0, 3).map(x => ({ em: '🔑', alt: x, dogru: true })), ...karistir(zayif).slice(0, 6).map(x => ({ em: '🔑', alt: x }))]) }); } },
+      { ad: 'Hatalı satırı bul (2)', em: '🐛', odul: 75, kur: (e, b) => { const o = sec1([
+        { s: ['let toplam = 0;', 'for (let i = 0; i < 5; i++)', '  toplam += i;', 'console.log(Toplam);'], h: 3 },
+        { s: ['function selam(ad) {', '  return "Merhaba " + ad;', '}', 'selam("Ali";'], h: 3 },
+        { s: ['let liste = [1, 2, 3];', 'liste.push(4);', 'console.log(liste.lenght);'], h: 2 },
+        { s: ['if x > 10:', '    print("Büyük")', 'else:', '    print("Küçük")'], h: 0 },
+        { s: ['const maas = 1000;', 'let zam = maas * 0.1;', 'maas = maas + zam;'], h: 2 },
+      ]); M.satir(e, b, { yazi: 'Bu kodda bir hata var. <b>Hatalı satıra</b> tıkla.', satirlar: o.s, hatali: o.h }); } },
+      { ad: 'Dosya boyutu hesabı', em: '💾', odul: 65, kur: (e, b) => M.hesap(e, b, { ipucu: '1 KB = 1024 bayt, 1 MB = 1024 KB', sorular: Array.from({ length: 3 }, () => { const n = rnd(2, 16), t = rnd(0, 1); return t ? [`${n} KB kaç bayt?`, n * 1024] : [`${n * 1024} KB kaç MB?`, n]; }) }) },
+      { ad: 'HTTP kodlarını eşle', em: '🌐', odul: 60, kur: (e, b) => M.eslestir(e, b, { yazi: 'Her HTTP durum kodunu anlamıyla eşle.', ciftler: [['200', 'Başarılı (OK)'], ['404', 'Sayfa bulunamadı'], ['500', 'Sunucu hatası'], ['403', 'Erişim yasak']] }) },
+    ],
+    it: [
+      { ad: 'Patch paneli test et', em: '🔌', odul: 55, kur: (e, b) => { const ogeler = Array.from({ length: 12 }, (_, k) => `P${k + 1}`); M.talep(e, b, { ogeler, istekler: karistir([...Array(12).keys()]).slice(0, 4), kalip: o => `Test cihazını ${o} noktasına tak` }); } },
+      { ad: 'Envanter sayımı', em: '📋', odul: 60, kur: (e, b) => M.hesap(e, b, { sorular: Array.from({ length: 2 }, () => { const a = rnd(5, 30), c = rnd(2, 15), d = rnd(1, 10); return [`Depoda ${a} laptop, ${c} monitör, ${d} yazıcı var. Toplam cihaz = ?`, a + c + d]; }) }) },
+      { ad: 'Antivirüsü güncelle', em: '🛡️', odul: 70, kur: (e, b) => M.bekle(e, b, { yazi: 'Antivirüsü <b>eski</b> (kırmızı) olan bilgisayarları seç, sonra <b>Güncelle</b>.', ogeler: k => ['Muhasebe-PC', 'Satış-PC', 'Patron-PC', 'Depo-PC', 'IT-PC', 'Toplantı-PC', 'Resepsiyon', 'Laptop-07'][k], dugme: '⬆️ Güncelle' }) },
+      { ad: 'Arızaya çözüm eşle', em: '🧑‍🔧', odul: 60, kur: (e, b) => M.eslestir(e, b, { yazi: 'Her şikâyeti ilk denenecek çözümle eşle.', ciftler: [['🖱️ Fare çalışmıyor', 'Pilini değiştir'], ['🖥️ Ekran kapkara', 'Kabloyu kontrol et'], ['🌐 İnternet yok', 'Modemi yeniden başlat'], ['🖨️ Yazıcı basmıyor', 'Kağıt ve toneri kontrol et']] }) },
+      { ad: 'Yedekleme saatini ayarla', em: '⏰', odul: 50, kur: (e, b) => { const h = sec1([1, 2, 3, 4, 22, 23]); M.kaydir(e, b, { yazi: `Gece yedeklemesini saat <b>${String(h).padStart(2, '0')}:00</b>'a ayarla.`, min: 0, max: 23, hedef: h, tol: 0, birim: ':00', renk: '#3a7ae8' }); } },
+    ],
+    satis: [
+      { ad: 'Fuar standını hazırla', em: '🎪', odul: 60, kur: (e, b) => M.sira(e, b, { yazi: 'Tarım fuarındaki standı <b>doğru sırayla</b> kur.', ogeler: ['📦 Ürünleri getir', '🧱 Standı kur', '🐄 Sütölçer ve küpeyi sergile', '📄 Broşürleri diz', '☕ Ziyaretçilere çay ikram et'] }) },
+      { ad: 'Teklifin son gününü bul', em: '🗓️', odul: 55, kur: (e, b) => M.hesap(e, b, { sorular: Array.from({ length: 3 }, () => { const g = rnd(1, 12), s = sec1([5, 7, 10, 15]); return [`Teklif ayın ${g}'inde verildi, ${s} gün geçerli. Ayın kaçında biter?`, g + s]; }) }) },
+      { ad: 'Müşteriye doğru paketi öner', em: '🎁', odul: 65, kur: (e, b) => M.eslestir(e, b, { yazi: 'Her çiftliği ona en uygun paketle eşle.', ciftler: [['🐄 200 inekli süt çiftliği', 'Sütölçer paketi'], ['☀️ Çok sıcak bölgedeki ahır', 'Fan paketi'], ['🐂 Büyükbaş besi çiftliği', 'Akıllı küpe paketi'], ['🏡 Küçük aile işletmesi', 'Başlangıç paketi']] }) },
+      { ad: 'Aylık ciroyu hesapla', em: '📈', odul: 75, kur: (e, b) => M.hesap(e, b, { sorular: Array.from({ length: 2 }, () => { const s = rnd(2, 9) * 10000, f = rnd(1, 6) * 10000, k = rnd(1, 9) * 1000; return [`Bu ay: sütölçer ${tl(s)} ₺ + fan ${tl(f)} ₺ + küpe ${tl(k)} ₺ = ciro ? (₺)`, s + f + k]; }) }) },
+      { ad: 'Bugün aranacak müşteriler', em: '☎️', odul: 55, kur: (e, b) => { const adlar = ['Yıldız', 'Bereket', 'Akdağ', 'Gökçe', 'Kardelen', 'Ova', 'Pınar', 'Toros', 'Yeşilvadi', 'Çamlık', 'Ilgaz', 'Meriç']; M.talep(e, b, { ogeler: adlar, istekler: karistir([...adlar.keys()]).slice(0, 4), kalip: o => `CRM: bugün ${o} Çiftliği geri aranacak, kartını aç` }); } },
+    ],
+    muhasebe: [
+      { ad: 'Kâr / zarar hesabı', em: '📊', odul: 75, kur: (e, b) => M.hesap(e, b, { ipucu: 'Kâr = Gelir − Gider', sorular: Array.from({ length: 3 }, () => { const g = rnd(20, 90) * 1000, d = rnd(5, g / 1000 - 5) * 1000; return [`Gelir ${tl(g)} ₺, gider ${tl(d)} ₺ → kâr = ? (₺)`, g - d]; }) }) },
+      { ad: 'Kredi faizi hesabı', em: '🏦', odul: 70, kur: (e, b) => M.hesap(e, b, { ipucu: 'Basit faiz = Anapara × Oran', sorular: Array.from({ length: 3 }, () => { const a = rnd(2, 50) * 10000, o = sec1([5, 10, 20, 25]); return [`${tl(a)} ₺ kredi, yıllık %${o} faiz → bir yıllık faiz = ? (₺)`, a * o / 100]; }) }) },
+      { ad: 'Masraf fişlerini onayla', em: '✅', odul: 55, kur: (e, b) => { const v = Array.from({ length: 9 }, () => ({ fis: Math.random() < 0.5, t: rnd(2, 60) * 10, ad: sec1(['Taksi', 'Yemek', 'Otopark', 'Kırtasiye', 'Kargo', 'Yakıt']) })); if (!v.some(x => x.fis)) v[0].fis = true; M.sec(e, b, { yazi: 'Sadece <b>fişi olan</b> (🧾) masrafları onayla.', ogeler: v.map(x => ({ em: x.fis ? '🧾' : '❓', alt: `${x.ad} · ${x.t} ₺`, dogru: x.fis })) }); } },
+      { ad: 'Vergi takvimi soruları', em: '📅', odul: 60, kur: (e, b) => M.quiz(e, b, { banka: [
+        ['KDV beyannamesi ne sıklıkla verilir (genelde)?', ['Her ay', 'On yılda bir', 'Hiç', 'Her saat'], 0],
+        ['Maaştan kesilen vergi hangisidir?', ['Gelir vergisi', 'ÖTV', 'Emlak vergisi', 'Gümrük vergisi'], 0],
+        ['SGK primi kimin için ödenir?', ['Çalışanlar için', 'Müşteriler için', 'Patronun kedisi için', 'Kimse için'], 0],
+        ['Fatura kaybolursa ne yapılır?', ['Satıcıdan suret / onaylı kopya istenir', 'Yenisi uydurulur', 'Unutulur', 'Yırtılır'], 0],
+        ['Gecikmiş vergi ödemesinde ne olur?', ['Gecikme faizi / zammı eklenir', 'İndirim yapılır', 'Hiçbir şey', 'Vergi silinir'], 0],
+      ] }) },
+      { ad: 'Çek kaydını gir', em: '🧾', odul: 55, kur: (e, b) => M.yaz(e, b, { yazi: 'Gelen çekin kayıt numarasını aynen gir:', metin: `ÇK-${rnd(100000, 999999)}-${sec1(['A', 'B', 'C', 'D'])}`, kod: true }) },
+    ],
+  };
+  Object.entries(EK2).forEach(([r, l]) => LISTE[r].push(...l));
+
   const CLAUDE_ISLER = {
     makine: ['proje ilerleme raporu', 'statik hesap özeti', 'toplantı tutanağı'],
     elektronik: ['devre test raporu', 'ürün kullanım kılavuzu', 'toplantı tutanağı'],
