@@ -113,7 +113,16 @@ const Ses = (() => {
     baslat, degistir, get acik() { return acik; }, ahYukle, ahCal, ahKaydet, ahVar: id => ahlar.has(id),
     // ŞAPLAK! keskin çatlama + ten şakırtısı + tok gümleme + odada yankı, ardından "Ah!"
     // ahId: şaplağı yiyen oyuncu; kendi kaydettiği "ah" çalınır, kaydı yoksa yapay ses
-    saplak(k = 1, ahId = null) {
+    // kel: kel kafaya şaplak — daha gür, tok ve çınlayan (karpuz gibi "TOK" + yankı)
+    saplak(k = 1, ahId = null, kel = false) {
+      if (kel) {
+        gurultu(0.09, 1.3 * k, 2600, 'bandpass', 0, 0.6, 1400, 0, true);    // çok daha sert şak
+        gurultu(0.05, 1.0 * k, 7000, 'highpass', 0, 0.5, null, 0, true);
+        ton(240, 0.45, 'sine', 0.7 * k, 150, 0.004);                         // kafatası "TOK" çınlaması
+        ton(480, 0.3, 'sine', 0.3 * k, 300, 0.004);
+        ton(95, 0.3, 'sine', 0.6 * k, 45, 0.004);                             // gövdede gümleme
+        gurultu(0.9, 0.22 * k, 1500, 'bandpass', 0.05, 1, 700, 0, true);     // odada uzun yankı
+      }
       gurultu(0.07, 1.0 * k, 3200, 'bandpass', 0, 0.7, 1800, 0, true);
       gurultu(0.035, 0.8 * k, 6500, 'highpass', 0, 0.5, null, 0, true);
       gurultu(0.16, 0.6 * k, 900, 'lowpass', 0.004, 0.9, 300, 0, true);

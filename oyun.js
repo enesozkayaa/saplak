@@ -5,7 +5,7 @@
 // =============================================================
 
 const Oyun = (() => {
-  const SURUM = 9;   // sw.js ONBELLEK numarasıyla aynı tut
+  const SURUM = 10;   // sw.js ONBELLEK numarasıyla aynı tut
   const $ = id => document.getElementById(id);
   const OF = Ofis, K = Karakter;
   const dokun = matchMedia('(pointer: coarse)').matches;
@@ -460,7 +460,9 @@ const Oyun = (() => {
       if (!O) return;
       if (h) { K.saplakYe(h.K); Sahne.sapEfekt(h.s.x, 1.7, h.s.z); }
       const benYedim = m.h === O.benNo;
-      Ses.saplak(benYedim || m.v === O.benNo ? 1 : sesGucu(m.x, m.z), O.oyuncular[m.h]?.id);
+      const kel = K.TIPLER[O.oyuncular[m.h]?.kar]?.sac === 'kel';   // kel kafaya şaplak daha gür çıkar
+      Ses.saplak(benYedim || m.v === O.benNo ? 1 : Math.min(1, sesGucu(m.x, m.z) * (kel ? 1.4 : 1)), O.oyuncular[m.h]?.id, kel);
+      if (kel && h) { Sahne.sapEfekt(h.s.x, 1.85, h.s.z); if (!benYedim) Sahne.sarsinti(0.08); }
       if (benYedim) { Sahne.sarsinti(0.35); flas(); buyuk('🖐️ ŞAAAP!', m.gordu ? `${ad(m.v)} vurdu… ve patron gördü!` : 'Ensen yandı! Kim vurdu?', 1500); }
       if (m.gordu) { akis(`🚨 Patron gördü! ${ad(m.v)}, ${ad(m.h)}'a şaplak attı!`, 'kotu'); Ses.hey(); }
       else if (!benYedim && m.v !== O.benNo) akis(`🖐️ ${ad(m.h)} şaplak yedi! Kim vurdu acaba? 🤭`);

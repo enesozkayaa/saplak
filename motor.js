@@ -54,11 +54,11 @@ const Motor = (() => {
       } else sayac = setInterval(adimAt, 50);
     } catch (e) { sayac = setInterval(adimAt, 50); }
   }
-  // Patron günde bir kez online toplantı ayarlar: sabah e-posta gelir, öğleden sonra toplantı olur (45 oyun dakikası)
+  // Patron günde bir kez online toplantı ayarlar: sabah e-posta gelir, öğleden sonra toplantı olur (yarım saat = 30 oyun dakikası)
   function toplantiPlanla(sure) {
     const mailDk = 9 * 60 + 30 + Math.floor(Math.random() * 7) * 15;   // 09:30 - 11:00
     const basDk = 14 * 60 + Math.floor(Math.random() * 7) * 15;        // 14:00 - 15:30
-    const sonDk = basDk + 45;
+    const sonDk = basDk + 30;
     return { mailDk, basDk, sonDk, mailT: OF.dkdenT(mailDk, sure), basT: OF.dkdenT(basDk, sure), sonT: OF.dkdenT(sonDk, sure), durum: 'plan', katilan: new Set() };
   }
   const toplantida = () => M.toplanti && M.t >= M.toplanti.basT && M.t < M.toplanti.sonT;
