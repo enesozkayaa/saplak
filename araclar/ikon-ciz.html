@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<!--
+  Şaplak - uygulama simgesi. Adres sonuna ?boyut=512 yazılır.
+  PNG için: msedge --headless=new --user-data-dir=<geçici klasör> --hide-scrollbars --window-size=512,512 --screenshot=ikonlar/ikon-512.png "file:///.../araclar/ikon-ciz.html?boyut=512"
+-->
+<html>
+<head>
+<meta charset="UTF-8">
+<style>html, body { margin: 0; background: #1e3a5a; overflow: hidden; } canvas { display: block; }</style>
+</head>
+<body>
+<script>
+  const boyut = +(new URLSearchParams(location.search).get('boyut') || 512);
+  const c = document.createElement('canvas'); c.width = c.height = boyut; document.body.appendChild(c);
+  const g = c.getContext('2d'); g.scale(boyut / 512, boyut / 512);
+  // arka plan: ofis mavisi, ışınlar
+  const a = g.createRadialGradient(300, 230, 20, 256, 256, 380); a.addColorStop(0, '#ffe27a'); a.addColorStop(0.35, '#ff8a3a'); a.addColorStop(1, '#a8241a');
+  g.fillStyle = a; g.fillRect(0, 0, 512, 512);
+  g.save(); g.translate(300, 220);
+  for (let i = 0; i < 16; i++) { g.rotate(Math.PI / 8); g.fillStyle = i % 2 ? '#ffffff22' : '#ffffff00'; g.beginPath(); g.moveTo(0, 0); g.lineTo(400, -60); g.lineTo(400, 60); g.fill(); }
+  g.restore();
+  // ense (kafa arkası) + kırmızı el izi
+  // gömlek + yaka
+  g.fillStyle = '#4a7cc0'; g.beginPath(); g.moveTo(40, 512); g.quadraticCurveTo(70, 440, 250, 445); g.quadraticCurveTo(430, 440, 460, 512); g.fill();
+  g.fillStyle = '#f4f4f4'; g.beginPath(); g.moveTo(160, 470); g.lineTo(250, 440); g.lineTo(340, 470); g.lineTo(330, 490); g.lineTo(250, 465); g.lineTo(170, 490); g.fill();
+  // boyun + kafa (arkadan) + kulaklar
+  g.fillStyle = '#d9a77f'; g.fillRect(185, 400, 130, 70);
+  g.beginPath(); g.ellipse(105, 330, 26, 42, 0, 0, 7); g.fill(); g.beginPath(); g.ellipse(395, 330, 26, 42, 0, 0, 7); g.fill();
+  g.fillStyle = '#e3b48f'; g.beginPath(); g.ellipse(250, 320, 148, 130, 0, 0, 7); g.fill();
+  g.fillStyle = '#2a1a10'; g.beginPath(); g.ellipse(250, 290, 150, 105, 0, Math.PI * 1.02, Math.PI * 1.98); g.lineTo(380, 330); g.quadraticCurveTo(250, 300, 120, 330); g.fill();
+  g.fillStyle = '#ff3a3a99';
+  g.save(); g.translate(250, 400); g.rotate(-0.2); g.scale(0.8, 0.8);
+  g.beginPath(); g.ellipse(0, 0, 46, 52, 0, 0, 7); g.fill();
+  [[-40, -62, 13, 34], [-14, -78, 13, 40], [12, -76, 13, 40], [36, -60, 12, 32], [58, -10, 12, 30]].forEach(([x, y, w, h], i) => { g.save(); g.translate(x, y); g.rotate(i === 4 ? -0.9 : (i - 1.5) * 0.15); g.beginPath(); g.ellipse(0, 0, w, h, 0, 0, 7); g.fill(); g.restore(); });
+  g.restore();
+  // havada el (şaplak!)
+  g.save(); g.translate(330, 170); g.rotate(-0.5);
+  g.fillStyle = '#f0c49c'; g.strokeStyle = '#6a3a1a'; g.lineWidth = 8;
+  g.beginPath(); g.roundRect(-55, -40, 110, 120, 30); g.fill(); g.stroke();
+  [[-48, -110], [-18, -128], [14, -128], [44, -110]].forEach(([x, y]) => { g.beginPath(); g.roundRect(x - 13, y, 26, 100, 13); g.fill(); g.stroke(); });
+  g.beginPath(); g.roundRect(48, -10, 70, 26, 13); g.fill(); g.stroke();
+  g.fillStyle = '#f0c49c'; g.fillRect(-48, -30, 96, 40);
+  g.fillStyle = '#4a7cc0'; g.fillRect(-60, 80, 120, 60); g.strokeRect(-60, 80, 120, 60);
+  g.restore();
+  // hız çizgileri
+  g.strokeStyle = '#fff'; g.lineWidth = 9; g.lineCap = 'round';
+  [[420, 90, 470, 50], [440, 150, 495, 130], [400, 50, 430, 10]].forEach(([x1, y1, x2, y2]) => { g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); });
+  // ŞAP!
+  g.font = '900 120px Impact, Arial Black, sans-serif'; g.textAlign = 'center';
+  g.lineWidth = 16; g.strokeStyle = '#3a0a00'; g.save(); g.translate(150, 150); g.rotate(-0.18);
+  g.strokeText('ŞAP!', 0, 0); g.fillStyle = '#ffe24a'; g.fillText('ŞAP!', 0, 0); g.restore();
+  g.strokeStyle = '#fff'; g.lineWidth = 14; g.strokeRect(7, 7, 498, 498);
+</script>
+</body>
+</html>

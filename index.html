@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>Şaplak</title>
+  <meta name="description" content="Şaplak: ofiste bilgisayarda çalışıp para kazan, patrona yakalanmadan iş arkadaşlarına çaktırmadan şaplak at! 3-6 kişi online.">
+  <meta name="theme-color" content="#1e3a5a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="ikonlar/ikon-192.png">
+  <link rel="apple-touch-icon" href="ikonlar/ikon-192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Lilita+One&family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <canvas id="sahne"></canvas>
+
+  <!-- Giriş -->
+  <section id="giris" class="ekran">
+    <div class="kart">
+      <div class="logo" aria-label="Şaplak"><span class="el">🖐️</span><span class="yazi">ŞAPLAK!</span></div>
+      <div class="logoAlt">Çalış, para kazan… ama arkanı kolla!</div>
+      <p class="alt">Ofiste masandaki bilgisayarda işini yap, para kazan. Fırsat bulunca kalk, bir arkadaşının arkasından usulca yaklaş ve <b>ŞAAAP!</b> Ama <b>patron</b> arkasını dönüp bakmasın! Şaplağı yiyen, kimin vurduğunu tahmin eder.</p>
+      <label for="adim">Adın</label>
+      <input id="adim" maxlength="14" placeholder="Adın" autocomplete="off">
+      <button id="odaKurBtn" class="ana">🏢 Online oda aç</button>
+      <div class="satir">
+        <input id="odaKoduGir" maxlength="5" placeholder="ODA KODU" autocomplete="off" autocapitalize="characters">
+        <button id="katilBtn" class="ikinci">Katıl</button>
+      </div>
+      <p id="girisDurum" class="durum"></p>
+      <details class="nasil">
+        <summary>📖 Nasıl oynanır?</summary>
+        <ul>
+          <li>3 ile 6 kişi, sadece online. Bekleme odasında <b>karakterini</b>, masadaki <b>koltuğunu</b> ve <b>mesleğini</b> (Mühendis, Mekanik, IT) seçersin.</li>
+          <li>💻 <b>Çalış:</b> Koltuğundayken bilgisayar açıktır; fareyle (telefonda parmağınla) iş listesindeki görevleri yap, para kazan. <b>Claude</b>'a iş yazdırırsan o yazarken biraz boşta kalırsın.</li>
+          <li>🖐️ <b>Şaplak:</b> <b>Boşluk</b> ile kalk, <b>W A S D</b> ile yürü, birinin arkasına geç ve <b>E</b> (ya da sol tık). Normal yürürken ayak sesin duyulur; <b>Ctrl</b> / <b>C</b> basılı tutarsan sessizce sinsi sinsi yürürsün. Koltuğuna dönünce <b>E</b> ile otur.</li>
+          <li>🕵️ <b>Kim vurdu?</b> Şaplağı yiyen, vuranı tahmin eder. Doğru bilirse vuran ceza öder; yanlış bilirse vuran çaktırmadığı için ekstra para alır.</li>
+          <li>👔 <b>Patron</b> sırtı dönük oturur, ama arada <b>sandalyesi gıcırdar</b> ve dönüp bakar, bazen masaların arasında dolaşır. Bakarken yerde kırmızı bakış alanı görünür. Seni ayakta, boş otururken ya da şaplak atarken görürse şüphelenir, yanına gelir. 2 uyarıda seni odasına çağırıp azarlar ve maaşından keser!</li>
+          <li>👀 Otururken <b>Q</b> basılı tutarsan arkana bakarsın (ama o sırada çalışmıyorsun!).</li>
+          <li>💰 Görevler +50…+150 ₺ · Şaplak +100 ₺ · Bilinirsen −150 ₺ · Çaktırmazsan +50 ₺ · Patron şaplakta yakalarsa −150 ₺ · Azar −200 ₺. Kimin ne kadar kazandığı gün sonunda belli olur!</li>
+        </ul>
+      </details>
+    </div>
+  </section>
+
+  <!-- Bekleme odası -->
+  <section id="lobi" class="ekran gizli">
+    <div class="kart genis">
+      <h2 id="lobiBaslik">Bekleme odası</h2>
+      <div id="odaBilgi" class="kodKutu">Oda kodu: <b id="lobiKod">-----</b> <button id="kodKopyalaBtn" class="kucuk">Kopyala</button></div>
+      <ul id="lobiListe"></ul>
+      <div class="secimBaslik">🧍 Karakterini seç</div>
+      <div id="karakterSec" class="karakterSec"></div>
+      <div class="ikiSutun">
+        <div>
+          <div class="secimBaslik">🪑 Koltuğunu seç</div>
+          <div id="koltukSec" class="koltukSec"></div>
+        </div>
+        <div>
+          <div class="secimBaslik">💼 Mesleğin</div>
+          <div id="rolSec" class="gorselSec dikey"></div>
+        </div>
+      </div>
+      <div class="secimBaslik">⏳ Mesai süresi</div>
+      <div class="gorselSec" id="secSure">
+        <button data-v="180"><span class="buyukEm">⏱️</span><small>3 dk</small></button>
+        <button data-v="300"><span class="buyukEm">🕘</span><small>5 dk</small></button>
+        <button data-v="480"><span class="buyukEm">🕰️</span><small>8 dk</small></button>
+      </div>
+      <div class="secimBaslik">👔 Patron nasıl biri?</div>
+      <div class="gorselSec" id="secHuy">
+        <button data-v="sakin"><span class="buyukEm">😌</span><small>Sakin</small></button>
+        <button data-v="normal"><span class="buyukEm">🤨</span><small>Normal</small></button>
+        <button data-v="sinirli"><span class="buyukEm">😡</span><small>Sinirli</small></button>
+      </div>
+      <div class="satir" id="lobiSatir">
+        <button id="lobiMikBtn">🎤 Mikrofon kapalı</button>
+        <button id="lobiCikBtn">🚪 Çık</button>
+      </div>
+      <button id="baslaBtn" class="ana">🏢 Mesaiyi başlat</button>
+      <p id="lobiDurum" class="durum"></p>
+      <p id="surumYazi" class="surum"></p>
+    </div>
+  </section>
+
+  <!-- Oyun ekranı -->
+  <div id="hud" class="gizli">
+    <div id="ustSol">
+      <ol id="oyuncuTablo"></ol>
+      <div id="benimKutu"><div id="benimPara">0 ₺</div><div class="suphe"><span>🤨</span><div class="supheBar"><div id="supheDolu"></div></div></div><div id="benimUyari"></div></div>
+    </div>
+    <div id="ustOrta"><div id="saatYazi">09:00</div><div id="kalanYazi"></div></div>
+    <div id="ustSag">
+      <button id="tamEkranBtn" title="Tam ekran">⛶</button>
+      <button id="mikBtn" title="Mikrofon (M)">🎤</button>
+      <button id="sesBtn" title="Oyun sesi">🔊</button>
+      <button id="cikBtn" title="Oyundan çık">🚪</button>
+    </div>
+    <div id="akis"></div>
+    <div id="buyukYazi"></div>
+    <div id="kirmiziFlas"></div>
+    <div id="ipucu"></div>
+    <div id="eylemYazi" class="gizli"></div>
+    <!-- Bilgisayar -->
+    <div id="pc" class="gizli">
+      <div class="pcUst"><button id="kalkBtn">🚶 Kalk <kbd>Boşluk</kbd></button><button id="arkaBtn">👀 Arkana bak <kbd>Q</kbd></button></div>
+      <div class="monitor"><div id="pcEkran"></div></div>
+    </div>
+    <!-- Kim vurdu? -->
+    <div id="tahminPanel" class="gizli">
+      <div class="tBaslik">🖐️ ŞAPLAK YEDİN! <b>Kim vurdu?</b></div>
+      <div id="tahminSecenek"></div>
+      <div class="tSure"><div id="tahminSureDolu"></div></div>
+    </div>
+    <!-- Telefon kontrolleri -->
+    <div id="joystick" class="dokunmatik kontrol"><div id="joyTop"></div></div>
+    <div id="sagTuslar" class="dokunmatik kontrol">
+      <button id="sinsiBtn" title="Sessiz yürü">🤫</button>
+      <button id="eylemBtn">🖐️</button>
+    </div>
+  </div>
+
+  <!-- Gün sonu -->
+  <section id="sonuc" class="ekran saydam gizli">
+    <div class="kart genis">
+      <div id="sonucBaslik" class="baslik kucukBaslik">MESAİ BİTTİ!</div>
+      <div id="oduller" class="oduller"></div>
+      <table id="sonucTablo"></table>
+      <div class="satir">
+        <button id="lobiyeBtn">↩ Bekleme odası</button>
+        <button id="tekrarBtn" class="ana">🔁 Tekrar oyna</button>
+      </div>
+      <p id="sonucBekle" class="durum">Oda sahibi yeni mesaiyi başlatacak…</p>
+    </div>
+  </section>
+
+  <script src="https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script src="ofis.js"></script>
+  <script src="karakter.js"></script>
+  <script src="sahne.js"></script>
+  <script src="motor.js"></script>
+  <script src="ag.js"></script>
+  <script src="ses.js"></script>
+  <script src="pc.js"></script>
+  <script src="oyun.js"></script>
+  <script>
+    // iPhone sayfayı kendi kendine büyütmesin (iki parmak / çift dokunma)
+    ['gesturestart', 'gesturechange', 'gestureend'].forEach(t => document.addEventListener(t, e => e.preventDefault(), { passive: false }));
+    document.addEventListener('touchmove', e => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
+    document.addEventListener('dblclick', e => e.preventDefault());
+    (function () {
+      const m = document.querySelector('meta[name=viewport]');
+      const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      if (!m || !ios) return;
+      const asil = m.getAttribute('content');
+      function sifirla() {
+        m.setAttribute('content', 'width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover');
+        setTimeout(() => m.setAttribute('content', asil), 400);
+      }
+      document.addEventListener('focusout', e => { if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) setTimeout(sifirla, 50); });
+      window.addEventListener('orientationchange', () => setTimeout(sifirla, 300));
+      if (window.visualViewport) visualViewport.addEventListener('resize', () => {
+        const odak = document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
+        if (!odak && visualViewport.scale > 1.01) sifirla();
+      });
+    })();
+    if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');
+  </script>
+</body>
+</html>

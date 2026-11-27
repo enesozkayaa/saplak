@@ -1,0 +1,105 @@
+// Motor testi (Node): node araclar/test-motor.js
+// 3 sahte oyuncu: biri oturup çalışır, biri ayakta dolaşır, biri şaplak atar. Patronun döngüsü, uyarı, azar, tahmin denetlenir.
+const path = require('path');
+global.Ofis = require(path.join(__dirname, '..', 'ofis.js'));
+const Motor = require(path.join(__dirname, '..', 'motor.js'));
+const O = global.Ofis;
+let hata = 0;
+const kontrol = (ok, yazi) => { console.log((ok ? '  ✔ ' : '  ✘ ') + yazi); if (!ok) hata++; };
+
+const gelen = [];
+const ozel = {};
+const cikis = { herkese: m => gelen.push(m), kisiye: (id, m) => (ozel[id] ||= []).push(m) };
+const oy = [
+  { id: 'a', ad: 'Ali', kar: 0, koltuk: 0, rol: 'it' },
+  { id: 'b', ad: 'Veli', kar: 1, koltuk: 3, rol: 'mekanik' },
+  { id: 'c', ad: 'Can', kar: 2, koltuk: 1, rol: 'muhendis' },
+];
+Motor.baslat(oy, { sure: 300, huy: 'sinirli' }, cikis);
+Motor.durdur.toString();   // zamanlayıcıyı elle süreceğiz
+const M = Motor.M;
+const k = n => O.KOLTUKLAR[oy[n].koltuk];
+const gonder = (id, m) => Motor.girdi(id, m);
+const adim = (sn, her) => { for (let t = 0; t < sn; t += 0.1) { her && her(); Motor.kare(0.1); } };
+
+console.log('1) Başlangıç');
+kontrol(gelen.some(m => m.tip === 'basla'), 'basla yayınlandı');
+adim(5);
+kontrol(M.t > 0, 'geri sayım bitti');
+
+console.log('2) Görev parası');
+gonder('a', { tip: 'ben', x: k(0).x, z: k(0).z, yaw: k(0).yaw, a: 0, c: 1 });
+gonder('a', { tip: 'gorev', k: 80 });
+kontrol(M.o[0].para === 80, 'oturan oyuncu görevden 80 ₺ aldı');
+gonder('a', { tip: 'gorev', k: 80 });
+kontrol(M.o[0].para === 80, '2.5 sn dolmadan ikinci görev reddedildi');
+
+console.log('3) Ayakta dolaşana şüphe → patron gelir → uyarı');
+const durumlar = new Set();
+let uyari = false;
+adim(60, () => {
+  gonder('a', { tip: 'ben', x: k(0).x, z: k(0).z, yaw: k(0).yaw, a: 0, c: 1 });
+  gonder('b', { tip: 'ben', x: 6.5, z: 3.5, yaw: 0, a: 2 });   // ayakta, odanın ortasında
+  gonder('c', { tip: 'ben', x: k(2).x, z: k(2).z, yaw: k(2).yaw, a: 0, c: 1 });
+  durumlar.add(M.patron.durum);
+  if (gelen.some(m => m.tip === 'uyari' && m.no === 1)) uyari = true;
+});
+console.log('   patron durumları:', [...durumlar].join(', '));
+kontrol(durumlar.has('bakiyor') || durumlar.has('yuruyor'), 'patron döndü ya da dolaştı');
+kontrol(gelen.some(m => m.tip === 'supheli' && m.no === 1), 'ayaktaki Veli için şüphe');
+kontrol(uyari, 'Veli uyarı aldı');
+kontrol(M.o[0].uyari === 0, 'çalışan Ali uyarı almadı');
+
+console.log('4) Şaplak: arkasından');
+// Ali (koltuk 0, z=+1.5, masaya bakıyor) - Can arkasına geçer
+M.patron.durum = 'oturuyor'; M.patron.sure = 30; M.patron.yaw = O.PATRON.sirtYaw;
+gonder('c', { tip: 'ben', x: k(0).x, z: k(0).z + 0.7, yaw: Math.PI, a: 2 });
+const paraOnce = M.o[2].para;
+gonder('c', { tip: 'sapla', h: 0 });
+kontrol(gelen.some(m => m.tip === 'saplak' && m.v === 2 && m.h === 0 && !m.gordu), 'şaplak yayınlandı (patron görmedi)');
+kontrol(M.o[2].para === paraOnce + Motor.ODUL.saplak, 'vurana +100');
+kontrol((ozel.a || []).some(m => m.tip === 'tahminSor'), 'Ali\'ye "kim vurdu?" soruldu');
+gonder('c', { tip: 'sapla', h: 0 });
+kontrol((ozel.c || []).some(m => m.tip === 'red'), 'hemen ikinci şaplak reddedildi');
+gonder('a', { tip: 'tahmin', no: 2 });
+kontrol(gelen.some(m => m.tip === 'tahminSonuc' && m.dogru && m.vuran === 2), 'doğru tahmin yayınlandı');
+kontrol(M.o[2].para === paraOnce + Motor.ODUL.saplak - Motor.ODUL.dogruCeza, 'bilinen vurana ceza');
+
+console.log('5) Önünden şaplak olmaz');
+adim(11);
+gonder('c', { tip: 'ben', x: k(0).x, z: k(0).z - 0.6, yaw: 0, a: 2 });   // masanın tarafında (önünde)
+const s0 = gelen.filter(m => m.tip === 'saplak').length;
+gonder('c', { tip: 'sapla', h: 0 });
+kontrol(gelen.filter(m => m.tip === 'saplak').length === s0, 'önden şaplak reddedildi');
+
+console.log('6) Patron bakarken şaplak → yakalandı, 2. uyarıda azar');
+M.patron.durum = 'bakiyor'; M.patron.sure = 5; M.patron.x = O.PATRON.koltuk.x; M.patron.z = 0; M.patron.yaw = O.PATRON.bakisYaw;
+M.o[2].uyari = 1; M.o[2].saplakBekleT = -99; M.o[0].dokunulmazT = -99;
+gonder('c', { tip: 'ben', x: k(0).x, z: k(0).z + 0.7, yaw: Math.PI, a: 2 });
+gonder('c', { tip: 'sapla', h: 0 });
+kontrol(gelen.some(m => m.tip === 'saplak' && m.v === 2 && m.gordu), 'patron gördü');
+kontrol(gelen.some(m => m.tip === 'cagir' && m.no === 2), 'Can odaya çağrıldı');
+let azarBasladi = false, azarBitti = false;
+adim(30, () => { if (gelen.some(m => m.tip === 'azarBasla' && m.no === 2)) azarBasladi = true; if (gelen.some(m => m.tip === 'azarBitti' && m.no === 2)) azarBitti = true; });
+kontrol(azarBasladi, 'azar başladı');
+kontrol(azarBitti, 'azar bitti');
+kontrol((ozel.c || []).some(m => m.tip === 'para' && m.neden === 'azar'), 'azarda maaştan kesildi');
+kontrol(gelen.some(m => m.tip === 'soz'), 'patron azar sözleri söyledi');
+
+console.log('7) Mesai sonu');
+adim(400);
+const son = gelen.find(m => m.tip === 'son');
+kontrol(!!son, 'son mesajı geldi');
+if (son) console.log('   sonuç:', son.sonuc.map(s => `${oy[s.no].ad}=${s.para}₺`).join(' '));
+
+console.log('8) Yol bulma: her koltuğa');
+O.KOLTUKLAR.forEach(kk => {
+  const y = O.yol(-6.1, 0, kk.x + 0.7, kk.z + Math.sign(kk.z) * 0.85);
+  let px = -6.1, pz = 0, ok = true;
+  y.forEach(([x, z]) => { if (!O.gorunur(px, pz, x, z)) ok = false; px = x; pz = z; });
+  kontrol(ok, `koltuk ${kk.no + 1}: ${y.length} adım, masanın içinden geçmiyor`);
+});
+
+Motor.durdur();
+console.log(hata ? `\n${hata} HATA` : '\nHepsi tamam ✔');
+process.exit(hata ? 1 : 0);
