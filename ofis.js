@@ -91,12 +91,21 @@ const Ofis = (() => {
     };
     return !kes(ax, az, bx, bz);
   }
+  // Nokta masaya (ve çevresindeki boşluğa) çok yakınsa en yakın kenarın dışına çıkar.
+  // Böylece patronun yolu hiçbir zaman masanın içinden düz geçmez.
+  function disari(x, z, pay = 0.5) {
+    const k = { x1: MASA.x1 - pay, x2: MASA.x2 + pay, z1: MASA.z1 - pay, z2: MASA.z2 + pay };
+    if (x <= k.x1 || x >= k.x2 || z <= k.z1 || z >= k.z2) return [x, z];
+    const s = [[x - k.x1, k.x1 - 0.01, z], [k.x2 - x, k.x2 + 0.01, z], [z - k.z1, x, k.z1 - 0.01], [k.z2 - z, x, k.z2 + 0.01]].sort((a, b) => a[0] - b[0])[0];
+    return [s[1], s[2]];
+  }
   // (ax,az) → (bx,bz) yolu: [ [x,z], ... ] son nokta hedef
   function yol(ax, az, bx, bz) {
+    [ax, az] = disari(ax, az); [bx, bz] = disari(bx, bz);
     if (gorunur(ax, az, bx, bz)) return [[bx, bz]];
     const bas = DUGUMLER.map((d, i) => i).filter(i => gorunur(ax, az, DUGUMLER[i][0], DUGUMLER[i][1]));
     const son = new Set(DUGUMLER.map((d, i) => i).filter(i => gorunur(DUGUMLER[i][0], DUGUMLER[i][1], bx, bz)));
-    if (!bas.length || !son.size) return [[bx, bz]];
+    if (!bas.length || !son.size) return DUGUMLER.slice(0, 1).map(d => d.slice()).concat([[bx, bz]]);
     const uz = (i, x, z) => Math.hypot(DUGUMLER[i][0] - x, DUGUMLER[i][1] - z);
     const mesafe = DUGUMLER.map(() => Infinity), once = DUGUMLER.map(() => -1), bitti = new Set();
     bas.forEach(i => { mesafe[i] = uz(i, ax, az); });

@@ -99,11 +99,11 @@ const Motor = (() => {
   function saplak(v, h) {
     const V = M.o[v], H = M.o[h];
     if (!H || h === v || H.cikti || V.azar || M.t < 0) return;
-    if (M.t - V.saplakBekleT < SAPLAK_BEKLE) return kisiye(v, { tip: 'red', neden: 'Elin daha acıyor, biraz bekle!' });
-    if (M.t < H.dokunulmazT) return kisiye(v, { tip: 'red', neden: 'Daha yeni yedi, ensesi kıpkırmızı! Biraz bekle.' });
-    if (H.azar) return kisiye(v, { tip: 'red', neden: 'Patronun önünde olmaz!' });
+    if (M.t - V.saplakBekleT < SAPLAK_BEKLE) return kisiye(v, { tip: 'olmaz', neden: 'Elin daha acıyor, biraz bekle!' });
+    if (M.t < H.dokunulmazT) return kisiye(v, { tip: 'olmaz', neden: 'Daha yeni yedi, ensesi kıpkırmızı! Biraz bekle.' });
+    if (H.azar) return kisiye(v, { tip: 'olmaz', neden: 'Patronun önünde olmaz!' });
     if (oturuyor(V)) return;
-    if (!OF.arkasinda(V.x, V.z, H.x, H.z, H.yaw, OF.SAPLAK_MENZIL + 0.6)) return kisiye(v, { tip: 'red', neden: 'Arkasına geçmen lazım!' });
+    if (!OF.arkasinda(V.x, V.z, H.x, H.z, H.yaw, OF.SAPLAK_MENZIL + 0.6)) return kisiye(v, { tip: 'olmaz', neden: 'Arkasına geçmen lazım!' });
     V.saplakBekleT = M.t; H.dokunulmazT = M.t + DOKUNULMAZ;
     V.ist.saplak++; H.ist.yedi++;
     const pa = M.patron, gordu = patronGoruyor() && OF.gorur(pa.x, pa.z, pa.yaw, V.x, V.z);

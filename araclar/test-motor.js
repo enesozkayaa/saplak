@@ -60,7 +60,7 @@ kontrol(gelen.some(m => m.tip === 'saplak' && m.v === 2 && m.h === 0 && !m.gordu
 kontrol(M.o[2].para === paraOnce + Motor.ODUL.saplak, 'vurana +100');
 kontrol((ozel.a || []).some(m => m.tip === 'tahminSor'), 'Ali\'ye "kim vurdu?" soruldu');
 gonder('c', { tip: 'sapla', h: 0 });
-kontrol((ozel.c || []).some(m => m.tip === 'red'), 'hemen ikinci şaplak reddedildi');
+kontrol((ozel.c || []).some(m => m.tip === 'olmaz'), 'hemen ikinci şaplak reddedildi');
 gonder('a', { tip: 'tahmin', no: 2 });
 kontrol(gelen.some(m => m.tip === 'tahminSonuc' && m.dogru && m.vuran === 2), 'doğru tahmin yayınlandı');
 kontrol(M.o[2].para === paraOnce + Motor.ODUL.saplak - Motor.ODUL.dogruCeza, 'bilinen vurana ceza');
@@ -99,6 +99,19 @@ O.KOLTUKLAR.forEach(kk => {
   y.forEach(([x, z]) => { if (!O.gorunur(px, pz, x, z)) ok = false; px = x; pz = z; });
   kontrol(ok, `koltuk ${kk.no + 1}: ${y.length} adım, masanın içinden geçmiyor`);
 });
+
+console.log('9) Yol bulma: masanın dibindeki rastgele hedefler (patron masanın içinden geçmemeli)');
+{
+  const MS = O.MASA; let kotu = 0;
+  const kesiyor = (ax, az, bx, bz) => { for (let i = 0; i <= 50; i++) { const t = i / 50, x = ax + (bx - ax) * t, z = az + (bz - az) * t; if (x > MS.x1 && x < MS.x2 && z > MS.z1 && z < MS.z2) return true; } return false; };
+  for (let n = 0; n < 2000; n++) {
+    const bas = n % 3 === 0 ? [-6.1, 0] : [MS.x1 - 1 + Math.random() * (MS.x2 - MS.x1 + 2), (Math.random() < 0.5 ? -1 : 1) * (1.0 + Math.random() * 2)];
+    const hx = MS.x1 - 0.6 + Math.random() * (MS.x2 - MS.x1 + 1.2), hz = (Math.random() < 0.5 ? -1 : 1) * (0.96 + Math.random() * 0.6);
+    let px = bas[0], pz = bas[1];
+    for (const [x, z] of O.yol(bas[0], bas[1], hx, hz)) { if (kesiyor(px, pz, x, z)) { kotu++; break; } px = x; pz = z; }
+  }
+  kontrol(kotu === 0, `2000 rastgele yolda masanın içinden geçen: ${kotu}`);
+}
 
 Motor.durdur();
 console.log(hata ? `\n${hata} HATA` : '\nHepsi tamam ✔');

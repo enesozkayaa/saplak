@@ -5,7 +5,7 @@
 // =============================================================
 
 const Oyun = (() => {
-  const SURUM = 2;   // sw.js ONBELLEK numarasıyla aynı tut
+  const SURUM = 3;   // sw.js ONBELLEK numarasıyla aynı tut
   const $ = id => document.getElementById(id);
   const OF = Ofis, K = Karakter;
   const dokun = matchMedia('(pointer: coarse)').matches;
@@ -306,8 +306,9 @@ const Oyun = (() => {
   }
   // Patronun bakış alanı: yerde yarı saydam kırmızı dilim
   function bakisKonisi() {
-    const P = OF.PATRON, r = 7.5;
-    const geo = new THREE.CircleGeometry(r, 24, Math.PI / 2 - P.gorusAci, P.gorusAci * 2);
+    const P = OF.PATRON, r = 14;   // patronun görüş mesafesine yakın
+    // -y yönünde çizilen dilim, x ekseninde -90° döndürülünce +z'ye (patronun önüne) bakar
+    const geo = new THREE.CircleGeometry(r, 24, -Math.PI / 2 - P.gorusAci, P.gorusAci * 2);
     const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0xff2a2a, transparent: true, opacity: 0.0, depthWrite: false }));
     m.rotation.x = -Math.PI / 2; m.position.y = 0.02;
     const g = new THREE.Group(); g.add(m); g.userData.m = m; return g;
@@ -348,7 +349,8 @@ const Oyun = (() => {
         if (m.k < 0) Ses.kesinti(); else if (m.neden !== 'gorev') Ses.para();
         break;
       }
-      case 'red': akis('✋ ' + m.neden, 'sari'); Ses.hata(); break;
+      case 'olmaz':   // 'red' adı ağ katmanında oda reddi demek, kullanma!
+      akis('✋ ' + m.neden, 'sari'); Ses.hata(); break;
       case 'saplak': saplakGeldi(m); break;
       case 'tahminSor': tahminAc(m.sure); break;
       case 'tahminSonuc': {
@@ -681,6 +683,7 @@ const Oyun = (() => {
     if (oturuyor) { pk.rotation.y = pa.s.yaw; pk.position.set(OF.PATRON.koltuk.x, 0, OF.PATRON.koltuk.z); }
     // bakış alanı
     const gor = GOREN.has(pa.durum), km = pa.koni.userData.m;
+    if (gor && !O.koniAnlatildi && O.t > 0) { O.koniAnlatildi = true; akis('🔴 Yerdeki kırmızı alan = patronun GÖRDÜĞÜ yer. O alanda ayakta durma, şaplak atma!', 'sari'); }
     km.material.opacity += ((gor ? 0.18 : 0) - km.material.opacity) * Math.min(1, dt * 6);
     pa.koni.position.set(pa.s.x, 0, pa.s.z); pa.koni.rotation.y = pa.s.yaw;
     // kafasının üstünde ❓ / ❗
