@@ -23,13 +23,14 @@ const PC = (() => {
       <div class="masaustu">
         <button class="ikon" data-ac="isler"><span>📋</span>İşler</button>
         <button class="ikon" data-ac="claude"><span class="claudeLogo">✻</span>Claude</button>
+        <button class="ikon" data-ac="posta"><span>📧</span>Posta<i id="postaRozet" class="rozet gizli">0</i></button>
         <button class="ikon" data-ac="cop"><span>🗑️</span>Çöp</button>
         <div class="duvarYazi">${ROLLER[rol].em} ${ROLLER[rol].ad}</div>
       </div>
       <div id="pencereler"></div>
       <div class="gorevCubugu"><span class="baslat">⊞</span><span id="pcCubukIs"></span><span class="sag"><b id="pcPara">0 ₺</b> <span id="pcSaat"></span></span></div>`;
     pencereler = $('pencereler');
-    kok.querySelectorAll('[data-ac]').forEach(b => { b.onclick = () => { if (b.dataset.ac === 'isler') islerAc(); else if (b.dataset.ac === 'claude') claudeAc(); else bildir('🗑️ Çöp kutusu boş. Patronun fikirleri gibi.'); }; });
+    kok.querySelectorAll('[data-ac]').forEach(b => { b.onclick = () => { if (b.dataset.ac === 'isler') islerAc(); else if (b.dataset.ac === 'claude') claudeAc(); else if (b.dataset.ac === 'posta') postaAc(); else bildir('🗑️ Çöp kutusu boş. Patronun fikirleri gibi.'); }; });
     // her tıklama / tuş = çalışıyorsun
     ['pointerdown', 'keydown'].forEach(t => kok.addEventListener(t, () => cb.etkinlik?.(), true));
     kok.addEventListener('keydown', e => { if (e.key !== 'Enter' && e.key.length === 1) Ses.klavye(); });
@@ -38,7 +39,56 @@ const PC = (() => {
     claude.yaziyor = false; claude.gorev = null; claude.hazir = null; claude.mesajlar = [];
     aktif = null; para = 0;
     paraGoster(0);
+    mailler = []; toplanti = { durum: 'yok' };
+    mailEkle({ kimden: 'İnsan Kaynakları', konu: 'Hoş geldin! 👋', metin: 'Mesai 08:00\'de başlar, 17:00\'de biter. 12:00-13:00 öğle arası (Metin Usta Kebap geliyor 🥙).\nİş listesindeki görevleri yap, Claude\'u kullan, patronu kızdırma.\nVe lütfen ofiste şaplak atmayın. 🙏' }, true);
     islerAc();
+  }
+
+  // ---------- Posta ve online toplantı ----------
+  let mailler = [], toplanti = { durum: 'yok' };   // durum: yok → davet → acik → katildi → bitti
+  const dkYazi = dk => `${String(Math.floor(dk / 60)).padStart(2, '0')}:${String(dk % 60).padStart(2, '0')}`;
+  function rozetCiz() { const n = mailler.filter(m => !m.okundu).length, e = $('postaRozet'); if (e) { e.textContent = n; e.classList.toggle('gizli', !n); } }
+  function mailEkle(m, sessiz) { mailler.unshift({ ...m, okundu: false }); rozetCiz(); if (!sessiz) { bildir('📧 Yeni e-posta: ' + m.konu); if (aktif === 'posta') postaAc(); } }
+  function postaAc(secili = 0) {
+    aktif = 'posta';
+    const m = mailler[secili];
+    const ic = pencere('📧 Posta', `<div class="posta"><div class="pListe">${mailler.map((x, i) => `<button data-m="${i}" class="${i === secili ? 'secili' : ''} ${x.okundu ? '' : 'yeni'}"><b>${kacis(x.kimden)}</b><span>${kacis(x.konu)}</span></button>`).join('')}</div><div class="pOku"></div></div>`, 'postaP');
+    ic.querySelectorAll('[data-m]').forEach(b => { b.onclick = () => postaAc(+b.dataset.m); });
+    if (m) {
+      m.okundu = true; rozetCiz();
+      const o = ic.querySelector('.pOku');
+      o.innerHTML = `<div class="pUst"><b>${kacis(m.konu)}</b><small>Kimden: ${kacis(m.kimden)}</small></div><div class="pMetin">${kacis(m.metin).replace(/\n/g, '<br>')}</div>`;
+      if (m.toplanti) {
+        const d = document.createElement('div'); d.className = 'pToplanti';
+        const T = toplanti;
+        if (T.durum === 'davet') d.innerHTML = `<button disabled>📹 Toplantıya katıl</button><small>Toplantı saat ${dkYazi(T.basDk)}'de başlayınca bu düğme açılır.</small>`;
+        else if (T.durum === 'acik') d.innerHTML = `<button class="katil">📹 Toplantıya katıl</button><small>Toplantı başladı! Katılmazsan maaşından ${200} ₺ kesilir.</small>`;
+        else if (T.durum === 'katildi') d.innerHTML = `<button class="goster">📹 Toplantıyı göster</button><small>✅ Toplantıdasın. Bitene kadar masandan kalkma!</small>`;
+        else d.innerHTML = `<small>Bu toplantı bitti.</small>`;
+        o.appendChild(d);
+        d.querySelector('.katil')?.addEventListener('click', () => { cb.toplantiKatil?.(); });
+        d.querySelector('.goster')?.addEventListener('click', () => toplantiAc());
+      }
+    }
+  }
+  // motor → oyun → PC
+  function toplantiDavet(basDk, sonDk) {
+    toplanti = { durum: 'davet', basDk, sonDk };
+    mailEkle({ kimden: 'Patron', konu: `📹 Online toplantı: bugün ${dkYazi(basDk)}`, toplanti: true,
+      metin: `Merhaba ekip,\nBugün saat ${dkYazi(basDk)} - ${dkYazi(sonDk)} arası ONLINE toplantı yapacağız. Gündem: çeyrek hedefleri ve verimlilik.\nSaati gelince bu e-postadaki "Toplantıya katıl" düğmesine basın.\nKatılan herkese prim var (+150 ₺). Katılmayanın maaşından keserim (−200 ₺)!\nToplantı bitene kadar kimse masasından kalkmasın.\n\nPatron` });
+  }
+  function toplantiBasladi() { toplanti.durum = 'acik'; if (aktif === 'posta') postaAc(mailler.findIndex(m => m.toplanti)); }
+  function toplantiKatildi() { toplanti.durum = 'katildi'; toplantiAc(); }
+  function toplantiDustu() { if (toplanti.durum === 'katildi') toplanti.durum = 'acik'; if (aktif === 'toplanti') postaAc(mailler.findIndex(m => m.toplanti)); }
+  function toplantiBitti() { toplanti.durum = 'bitti'; if (aktif === 'toplanti') islerAc(); }
+  const PATRON_SOZ = ['Herkes beni duyuyor mu? Mikrofonlar kapalı olsun.', 'Bu çeyrek hedefimiz %200 büyüme!', 'Sütölçer satışları güzel gidiyor, devam!', 'Kamerası kapalı olanları görüyorum…', 'Kahve molalarını kısaltıyoruz.', 'Sorusu olan? … Yok. Güzel.', 'Raporları cuma gününe kadar bekliyorum.', 'Bir de ofiste garip sesler duyuyorum… şaplak gibi?'];
+  function toplantiAc() {
+    aktif = 'toplanti';
+    const kisiler = cb.toplantiKisiler?.() || [];
+    const ic = pencere('📹 Online Toplantı · Çeyrek hedefleri', `<div class="toplanti"><div class="tGrid"><div class="tKutu patronK"><span class="tYuz">👔</span><b>Patron</b><i class="konusuyor">🔊</i></div>${kisiler.map(k => `<div class="tKutu ${k.ben ? 'benK' : ''}">${k.resim ? `<img src="${k.resim}" alt="">` : '<span class="tYuz">🙂</span>'}<b>${kacis(k.ad)}${k.ben ? ' (sen)' : ''}</b></div>`).join('')}</div><div class="tAltyazi">…</div><div class="tAlt">🎤 Sessiz · 📷 Kapalı · ✅ Toplantıdasın, masandan kalkma!</div></div>`, 'toplantiP');
+    const a = ic.querySelector('.tAltyazi'); let i = Math.floor(Math.random() * PATRON_SOZ.length);
+    const yaz = () => { a.textContent = 'Patron: "' + PATRON_SOZ[i++ % PATRON_SOZ.length] + '"'; };
+    yaz(); const z = setInterval(() => { if (!a.isConnected) return clearInterval(z); yaz(); }, 3200);
   }
   function yeniIs() {
     const havuz = GOREVLER[rol].filter(g => !isler.some(i => i && i.ad === g.ad));
@@ -208,6 +258,7 @@ const PC = (() => {
   }
 
   return {
+    toplantiDavet, toplantiBasladi, toplantiKatildi, toplantiDustu, toplantiBitti, get toplantida() { return toplanti.durum === 'katildi'; },
     mola, kur, kare, paraGoster, saatCiz, bildir, ROLLER,
     get claudeYaziyor() { return claude.yaziyor; },
     aktiflikFn(f) { aktifMi = f; },

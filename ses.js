@@ -124,6 +124,8 @@ const Ses = (() => {
         sesli(330 * p, 850, 1350, 0.4, 0.16 * k, 0.13, 250 * p);
       }
     },
+    // görüntülü arama zil sesi (toplantı başladı)
+    toplantiCal() { for (let i = 0; i < 2; i++) { [659, 880, 1047].forEach((f, j) => ton(f, 0.16, 'sine', 0.14, null, i * 0.9 + j * 0.13)); } },
     // kapı: açılırken menteşe gıcırtısı, kapanırken tok "küt"
     kapi(acik, k = 1) {
       if (acik) { ton(420, 0.5, 'sawtooth', 0.03 * k, 680); gurultu(0.45, 0.05 * k, 1800, 'bandpass', 0, 6, 2600, 0.05); }

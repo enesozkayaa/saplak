@@ -113,6 +113,34 @@ console.log('9) Yol bulma: masanın dibindeki rastgele hedefler (patron masanın
   kontrol(kotu === 0, `2000 rastgele yolda masanın içinden geçen: ${kotu}`);
 }
 
+console.log('10) Günlük online toplantı');
+{
+  gelen.length = 0; Object.keys(ozel).forEach(k => delete ozel[k]);
+  Motor.baslat(oy, { sure: 300, huy: 'normal' }, cikis);
+  const M2 = Motor.M, T = M2.toplanti;
+  kontrol(T.mailT < T.basT && T.basT < T.sonT && T.basDk >= 14 * 60 && T.mailDk <= 11 * 60, `plan: e-posta ${T.mailDk}, toplantı ${T.basDk}-${T.sonDk} (dk)`);
+  const otur = n => gonder(oy[n].id, { tip: 'ben', x: k(n).x, z: k(n).z, yaw: k(n).yaw, a: 0, c: 1 });
+  M2.t = T.mailT - 0.05; Motor.kare(0.1);
+  kontrol(gelen.some(m => m.tip === 'toplantiMail' && m.basDk === T.basDk), 'davet e-postası geldi');
+  gonder('a', { tip: 'toplantiKatil' });
+  kontrol((ozel.a || []).some(m => m.tip === 'olmaz'), 'saatinden önce katılmak reddedildi');
+  M2.t = T.basT - 0.05; Motor.kare(0.1);
+  kontrol(gelen.some(m => m.tip === 'toplantiBasla'), 'toplantı başladı');
+  [0, 1, 2].forEach(otur);
+  gonder('a', { tip: 'toplantiKatil' }); gonder('b', { tip: 'toplantiKatil' });
+  kontrol((ozel.a || []).some(m => m.tip === 'toplantiTamam') && (ozel.b || []).some(m => m.tip === 'toplantiTamam'), 'Ali ve Veli katıldı (Can katılmadı)');
+  kontrol(M2.patron.durum === 'oturuyor' || M2.patron.durum === 'geriDonuyor', 'patron toplantıda masasında');
+  // Veli toplantının ortasında kalkıp kaçar
+  gonder('b', { tip: 'ben', x: 5, z: 3, yaw: 0, a: 2 }); Motor.kare(0.1);
+  kontrol((ozel.b || []).some(m => m.tip === 'toplantiDustu'), 'masasından kalkan Veli toplantıdan düştü');
+  const para0 = M2.o.map(o => o.para);
+  while (M2.t < T.sonT + 0.2) { otur(0); otur(2); Motor.kare(0.1); }
+  kontrol(gelen.some(m => m.tip === 'toplantiBitti'), 'toplantı bitti');
+  kontrol(M2.o[0].para - para0[0] === Motor.ODUL.toplanti, `Ali +${Motor.ODUL.toplanti} ₺ prim aldı`);
+  kontrol(M2.o[1].para - para0[1] === -Motor.ODUL.toplantiKacti, `kaçan Veli −${Motor.ODUL.toplantiKacti} ₺`);
+  kontrol(M2.o[2].para - para0[2] === -Motor.ODUL.toplantiKacti, `katılmayan Can −${Motor.ODUL.toplantiKacti} ₺`);
+}
+
 Motor.durdur();
 console.log(hata ? `\n${hata} HATA` : '\nHepsi tamam ✔');
 process.exit(hata ? 1 : 0);

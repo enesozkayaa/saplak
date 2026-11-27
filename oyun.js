@@ -5,7 +5,7 @@
 // =============================================================
 
 const Oyun = (() => {
-  const SURUM = 8;   // sw.js ONBELLEK numarasıyla aynı tut
+  const SURUM = 9;   // sw.js ONBELLEK numarasıyla aynı tut
   const $ = id => document.getElementById(id);
   const OF = Ofis, K = Karakter;
   const dokun = matchMedia('(pointer: coarse)').matches;
@@ -309,6 +309,8 @@ const Oyun = (() => {
         gorevBitti: (k2, isAd) => eve({ tip: 'gorev', k: k2, ad: isAd }),
         claude: () => {},
         bildirim: y => akis(y, 'sari'),
+        toplantiKatil: () => eve({ tip: 'toplantiKatil' }),
+        toplantiKisiler: () => O ? O.oyuncular.filter(p => !O.cikti.has(p.no)).map(p => ({ ad: p.ad, resim: resimler[p.kar], ben: p.no === O.benNo })) : [],
       });
       PC.aktiflikFn(() => O?.ben?.oturuyor);
     }
@@ -358,7 +360,7 @@ const Oyun = (() => {
       case 'para': {
         O.para = m.para; oyuncuCiz(); PC.paraGoster(m.para);
         const e = $('benimPara'); e.classList.remove('zipla'); void e.offsetWidth; e.classList.add('zipla');
-        const Y = { saplak: ['🖐️ Şaplak attın: +', 'iyi'], cakmadi: ['🤫 Çaktırmadın! Bonus: +', 'iyi'], bildin: ['🎯 Doğru bildin: +', 'iyi'], bilindi: ['😬 Seni bildi! Ceza: ', 'kotu'], yakalandi: ['🚨 Patron yakaladı! Ceza: ', 'kotu'], azar: ['😡 Maaşından kesildi: ', 'kotu'] }[m.neden];
+        const Y = { saplak: ['🖐️ Şaplak attın: +', 'iyi'], cakmadi: ['🤫 Çaktırmadın! Bonus: +', 'iyi'], bildin: ['🎯 Doğru bildin: +', 'iyi'], bilindi: ['😬 Seni bildi! Ceza: ', 'kotu'], yakalandi: ['🚨 Patron yakaladı! Ceza: ', 'kotu'], azar: ['😡 Maaşından kesildi: ', 'kotu'], toplanti: ['📹 Toplantıya katıldın, prim: +', 'iyi'], toplantiKacti: ['📹 Toplantıya katılmadın! Kesinti: ', 'kotu'] }[m.neden];
         if (Y) akis(Y[0] + m.k + ' ₺', Y[1]);
         if (m.k < 0) Ses.kesinti(); else if (m.neden !== 'gorev') Ses.para();
         break;
@@ -398,6 +400,25 @@ const Oyun = (() => {
         break;
       }
       case 'azarBasla': O.azardaki = m.no; break;
+      // ---------- Günlük online toplantı ----------
+      case 'toplantiMail':
+        O.toplanti = { basDk: m.basDk, sonDk: m.sonDk, hatirlatildi: false };
+        PC.toplantiDavet(m.basDk, m.sonDk);
+        akis(`📧 Patrondan e-posta: bugün ${saatYazi(m.basDk)}'de ONLINE TOPLANTI var! (Bilgisayar → Posta)`, 'sari'); Ses.bildirim();
+        break;
+      case 'toplantiBasla':
+        PC.toplantiBasladi();
+        buyuk('📹 TOPLANTI BAŞLADI!', 'Bilgisayarında Posta → "Toplantıya katıl". Katılmazsan maaşından kesilir!', 3200);
+        Ses.toplantiCal();
+        break;
+      case 'toplantiTamam': PC.toplantiKatildi(); akis('📹 Toplantıya katıldın. Bitene kadar masandan kalkma!', 'iyi'); break;
+      case 'toplantiDustu': PC.toplantiDustu(); akis('📹 Masandan kalktığın için toplantıdan düştün! Otur ve yeniden katıl.', 'kotu'); Ses.hata(); break;
+      case 'toplantiBitti': {
+        PC.toplantiBitti();
+        const kacan = O.oyuncular.filter(p => !O.cikti.has(p.no) && !m.katilan.includes(p.no)).map(p => p.ad);
+        akis(kacan.length ? `📹 Toplantı bitti. Katılmayanlar: ${kacan.join(', ')} 😬` : '📹 Toplantı bitti. Herkes katıldı, patron mutlu! 👍', kacan.length ? 'sari' : 'iyi');
+        break;
+      }
       case 'soz': {
         const pa = O.patron; Sahne.spriteSil(pa.balon); pa.balon = Sahne.baloncuk(m.yazi); pa.balonT = 2.3;
         Ses.azar();
@@ -656,7 +677,7 @@ const Oyun = (() => {
   function animKodu() {
     const b = O.ben;
     if (b.azar) return 5;
-    if (b.oturuyor) { if (b.arka) return 4; const cal = O.t - O.sonEtkinlik < 1.5 || PC.claudeYaziyor; return cal ? 0 : 1; }
+    if (b.oturuyor) { if (b.arka) return 4; const cal = O.t - O.sonEtkinlik < 1.5 || PC.claudeYaziyor || PC.toplantida; return cal ? 0 : 1; }
     return b.hareket ? (b.sinsi ? 6 : 3) : 2;
   }
   function govdeKare(dt) {
@@ -754,6 +775,7 @@ const Oyun = (() => {
     else if (koltugaYakin()) { e.textContent = (dokun ? '🪑 ' : 'E: ') + 'Otur ve çalış'; e.className = ''; $('eylemBtn').textContent = '🪑'; }
     else { e.classList.add('gizli'); $('eylemBtn').textContent = '🖐️'; }
   }
+  const saatYazi = dk => `${String(Math.floor(dk / 60)).padStart(2, '0')}:${String(dk % 60).padStart(2, '0')}`;
   function saatCiz() {
     const sure = O.ayar.sure, t = Math.max(0, Math.min(sure, O.t));
     const dk = Math.floor(OF.saatDk(t, sure));   // 08:00 → 17:00
@@ -764,6 +786,9 @@ const Oyun = (() => {
     const mola = OF.molaMi(O.t, sure);
     $('kalanYazi').textContent = O.t < 0 ? `Mesai ${Math.ceil(-O.t)} sn sonra başlıyor` : mola ? '🍽️ Öğle arası · 13:00\'te işbaşı' : `Mesainin bitmesine ${Math.floor(kalan / 60)}:${String(kalan % 60).padStart(2, '0')}`;
     PC.saatCiz(s);
+    // toplantıya 15 dakika kala hatırlatma
+    const T = O.toplanti;
+    if (T && !T.hatirlatildi && O.t >= 0 && dk >= T.basDk - 15 && dk < T.basDk) { T.hatirlatildi = true; akis(`⏰ ${saatYazi(T.basDk)}'de online toplantı var! Masanda ol.`, 'sari'); Ses.bildirim(); }
     if (O.tahmin) { const k = Math.max(0, (O.tahmin.bitis - performance.now()) / (O.tahmin.sure * 1000)); $('tahminSureDolu').style.width = (k * 100) + '%'; }
   }
 

@@ -232,6 +232,40 @@ i.yesil { background: #3aff6a; box-shadow: 0 0 6px #3aff6a; }
 .molaKapak small { font-size: 14px; font-weight: 800; opacity: .85; }
 .pcUst button.bekliyor { opacity: .55; }
 
+/* Posta ve online toplantı */
+.masaustu .ikon { position: relative; }
+.rozet { position: absolute; top: 2px; right: 14px; background: #e83a2a; color: #fff; font-style: normal; font-size: 12px; font-weight: 900; min-width: 20px; height: 20px; border-radius: 10px; display: grid; place-items: center; box-shadow: 0 0 0 2px #fff; text-shadow: none; }
+.postaP { width: min(760px, 96%); }
+.posta { display: grid; grid-template-columns: minmax(150px, 34%) 1fr; gap: 10px; min-height: 260px; }
+.pListe { display: grid; gap: 4px; align-content: start; max-height: 330px; overflow-y: auto; }
+.pListe button { text-align: left; background: #fff; border: 2px solid #d8e0ec; box-shadow: none; padding: 6px 8px; display: grid; gap: 1px; font-size: 13px; }
+.pListe button span { font-weight: 700; font-size: 12px; opacity: .85; }
+.pListe button.yeni { border-left: 5px solid #2a6ac8; }
+.pListe button.yeni b::after { content: ' ●'; color: #2a6ac8; }
+.pListe button.secili { background: #e8f2ff; border-color: #4aa0f0; }
+.pOku { background: #fff; border-radius: 8px; padding: 10px 12px; border: 1px solid #d8e0ec; display: grid; gap: 8px; align-content: start; }
+.pUst { display: grid; border-bottom: 1px solid #e0e6ee; padding-bottom: 6px; }
+.pUst small { opacity: .7; font-weight: 700; }
+.pMetin { font-size: 14px; line-height: 1.45; }
+.pToplanti { display: grid; gap: 4px; justify-items: start; }
+.pToplanti button { background: #2a8a3a; color: #fff; font-size: 15px; }
+.pToplanti button:disabled { background: #9aa6b4; }
+.pToplanti button.katil { animation: nabiz2 .6s infinite alternate; }
+.pToplanti small { font-weight: 800; color: #5a6a80; }
+.toplantiP { width: min(760px, 96%); }
+.toplantiP .pIcerik { background: #1a1e26; }
+.toplanti { display: grid; gap: 8px; }
+.tGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 6px; }
+.tKutu { position: relative; background: #2a303c; border-radius: 8px; aspect-ratio: 4/3; display: grid; place-items: center; overflow: hidden; color: #fff; }
+.tKutu img { width: 70%; height: 80%; object-fit: cover; }
+.tKutu b { position: absolute; left: 4px; bottom: 3px; font-size: 11px; background: #0008; padding: 1px 5px; border-radius: 4px; }
+.tKutu .tYuz { font-size: 40px; }
+.patronK { box-shadow: 0 0 0 3px #3aff6a inset; }
+.benK { box-shadow: 0 0 0 3px #ffd84a inset; }
+.konusuyor { position: absolute; top: 4px; right: 6px; font-style: normal; animation: yanson .4s infinite alternate; }
+.tAltyazi { color: #fff; background: #000a; border-radius: 6px; padding: 6px 10px; font-weight: 800; font-size: 14px; min-height: 2.4em; }
+.tAlt { color: #9ab; font-size: 12px; font-weight: 800; text-align: center; }
+
 /* Claude uygulaması */
 .claudeP .pBaslik { background: #f0ebe2; color: #3a3530; }
 .claudeP .pIcerik { display: flex; flex-direction: column; padding: 0; background: #faf8f3; }

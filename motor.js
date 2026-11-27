@@ -8,7 +8,7 @@
 const Motor = (() => {
   const OF = typeof Ofis !== 'undefined' ? Ofis : require('./ofis.js');
   const P = OF.PATRON;
-  const ODUL = { saplak: 100, dogruCeza: 150, dogruOdul: 50, yanlisBonus: 50, yakalandi: 150, azar: 200 };
+  const ODUL = { saplak: 100, dogruCeza: 150, dogruOdul: 50, yanlisBonus: 50, yakalandi: 150, azar: 200, toplanti: 150, toplantiKacti: 200 };
   const SUPHE = { ayakta: 48, bos: 16, calisan: -15, sonme: 2.5 };
   // Patronun huyu: oturma süresi, bakma süresi, dönme olasılığı
   const HUY = {
@@ -36,12 +36,13 @@ const Motor = (() => {
         const k = OF.KOLTUKLAR[o.koltuk];
         return { no, id: o.id, x: k.x, z: k.z, yaw: k.yaw, a: 0, sonCal: 0, para: 0, suphe: 0, uyari: 0, cikti: false,
           azar: false, dokunulmazT: -99, saplakBekleT: -99, sonGorev: -99,
-          ist: { saplak: 0, yedi: 0, yakalandi: 0, azar: 0, uyari: 0, gorev: 0, gorevPara: 0, dogruTahmin: 0, cakmadi: 0 } };
+          ist: { saplak: 0, yedi: 0, yakalandi: 0, azar: 0, uyari: 0, gorev: 0, gorevPara: 0, dogruTahmin: 0, cakmadi: 0, toplanti: 0 } };
       }),
       patron: { x: P.koltuk.x, z: P.koltuk.z, yaw: P.sirtYaw, durum: 'oturuyor', sure: rnd(...huy.otur) + 4, yol: [], hedef: null, mod: null, soz: 0, azarNo: null },
       azarSira: [],
       tahminler: new Map(),   // yiyen no → { vuran, bitis }
       sonYay: 0, sonOzel: 0,
+      toplanti: toplantiPlanla(ayar.sure),
     };
     herkese({ tip: 'basla', oyuncular: M.oyuncular, ayar, t: M.t });
     sonGercek = Date.now();
@@ -52,6 +53,32 @@ const Motor = (() => {
         isci.onmessage = adimAt;
       } else sayac = setInterval(adimAt, 50);
     } catch (e) { sayac = setInterval(adimAt, 50); }
+  }
+  // Patron günde bir kez online toplantı ayarlar: sabah e-posta gelir, öğleden sonra toplantı olur (45 oyun dakikası)
+  function toplantiPlanla(sure) {
+    const mailDk = 9 * 60 + 30 + Math.floor(Math.random() * 7) * 15;   // 09:30 - 11:00
+    const basDk = 14 * 60 + Math.floor(Math.random() * 7) * 15;        // 14:00 - 15:30
+    const sonDk = basDk + 45;
+    return { mailDk, basDk, sonDk, mailT: OF.dkdenT(mailDk, sure), basT: OF.dkdenT(basDk, sure), sonT: OF.dkdenT(sonDk, sure), durum: 'plan', katilan: new Set() };
+  }
+  const toplantida = () => M.toplanti && M.t >= M.toplanti.basT && M.t < M.toplanti.sonT;
+  function toplantiKare() {
+    const T = M.toplanti; if (!T) return;
+    if (T.durum === 'plan' && M.t >= T.mailT) { T.durum = 'mail'; herkese({ tip: 'toplantiMail', basDk: T.basDk, sonDk: T.sonDk }); }
+    if (T.durum === 'mail' && M.t >= T.basT) { T.durum = 'acik'; herkese({ tip: 'toplantiBasla', sonDk: T.sonDk }); }
+    if (T.durum === 'acik') {
+      // katılan biri masasından kalkarsa toplantıdan düşer
+      T.katilan.forEach(no => { const o = M.o[no]; if (o.cikti || o.azar || !oturuyor(o)) { T.katilan.delete(no); kisiye(no, { tip: 'toplantiDustu' }); } });
+      if (M.t >= T.sonT) {
+        T.durum = 'bitti';
+        M.o.forEach((o, no) => {
+          if (o.cikti) return;
+          if (T.katilan.has(no)) { o.ist.toplanti++; paraEkle(no, ODUL.toplanti, 'toplanti'); }
+          else paraEkle(no, -ODUL.toplantiKacti, 'toplantiKacti');
+        });
+        herkese({ tip: 'toplantiBitti', katilan: [...T.katilan] });
+      }
+    }
   }
   function durdur() { clearInterval(sayac); sayac = null; if (isci) { isci.terminate(); isci = null; } M = null; }
   function adimAt() {
@@ -88,6 +115,12 @@ const Motor = (() => {
       }
       case 'sapla': saplak(no, m.h | 0); break;
       case 'tahmin': tahminBitir(no, m.no); break;
+      case 'toplantiKatil':
+        if (!toplantida() || M.toplanti.durum !== 'acik') return kisiye(no, { tip: 'olmaz', neden: 'Şu an açık bir toplantı yok.' });
+        if (!oturuyor(o) || o.azar) return kisiye(no, { tip: 'olmaz', neden: 'Toplantıya katılmak için masanda oturmalısın.' });
+        if (!M.toplanti.katilan.has(no)) { M.toplanti.katilan.add(no); o.sonCal = M.t; }
+        kisiye(no, { tip: 'toplantiTamam' });
+        break;
     }
   }
   function paraEkle(no, k, neden) {
@@ -172,7 +205,7 @@ const Motor = (() => {
       case 'oturuyor': {
         pa.x = P.koltuk.x; pa.z = P.koltuk.z; yawYaklas(P.sirtYaw, 3);
         if (M.azarSira.length) { pa.durum = 'kalkiyor'; pa.sure = 0.5; pa.sonra = 'eve'; break; }
-        if (OF.molaMi(M.t, M.sure)) { pa.sure = Math.max(pa.sure, rnd(1, 3)); break; }   // öğle arası: patron da yemekte
+        if (OF.molaMi(M.t, M.sure) || toplantida()) { pa.sure = Math.max(pa.sure, rnd(1, 3)); break; }   // öğle arası / online toplantı: patron masasında
         if (pa.sure > 0) break;
         const supheli = enSupheli();
         if (supheli >= 0) { pa.durum = 'kalkiyor'; pa.sure = 0.6; pa.sonra = 'git'; pa.hedef = supheli; herkese({ tip: 'supheli', no: supheli }); break; }
@@ -185,7 +218,7 @@ const Motor = (() => {
         if (M.azarSira.length) { pa.durum = 'kalkiyor'; pa.sure = 0.4; pa.sonra = 'eve'; break; }
         const supheli = enSupheli();
         if (supheli >= 0) { pa.durum = 'kalkiyor'; pa.sure = 0.5; pa.sonra = 'git'; pa.hedef = supheli; herkese({ tip: 'supheli', no: supheli }); break; }
-        if (pa.sure <= 0 || OF.molaMi(M.t, M.sure)) { pa.durum = 'geriDonuyor'; pa.sure = 0.8; herkese({ tip: 'gicir', geri: true }); }
+        if (pa.sure <= 0 || OF.molaMi(M.t, M.sure) || toplantida()) { pa.durum = 'geriDonuyor'; pa.sure = 0.8; herkese({ tip: 'gicir', geri: true }); }
         break;
       }
       case 'geriDonuyor': yawYaklas(P.sirtYaw, 4.2); if (pa.sure <= 0) { pa.durum = 'oturuyor'; pa.sure = rnd(...h.otur); } break;
@@ -263,7 +296,7 @@ const Motor = (() => {
       if (gor && OF.gorur(pa.x, pa.z, pa.yaw, o.x, o.z)) {
         if (mola) o.suphe -= SUPHE.sonme * dt;   // öğle arasında gezmek serbest
         else if (!oturuyor(o)) o.suphe += SUPHE.ayakta * dt;
-        else if (o.a === 4 || !calisiyor(o)) o.suphe += SUPHE.bos * dt;
+        else if (o.a === 4 || (!calisiyor(o) && !(M.toplanti && M.toplanti.katilan.has(o.no)))) o.suphe += SUPHE.bos * dt;
         else o.suphe += SUPHE.calisan * dt;
       } else o.suphe -= SUPHE.sonme * dt;
       o.suphe = Math.max(0, Math.min(100, o.suphe));
@@ -273,7 +306,7 @@ const Motor = (() => {
   // ---------- Ana döngü ----------
   function kare(dt) {
     M.t += dt;
-    if (M.t >= 0) { patronKare(dt); supheKare(dt); }
+    if (M.t >= 0) { patronKare(dt); supheKare(dt); toplantiKare(); }
     M.tahminler.forEach((T, h) => { if (M.t >= T.bitis) tahminBitir(h, null); });
     if (M.t - M.sonYay >= 0.1) {
       M.sonYay = M.t;
