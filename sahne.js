@@ -157,9 +157,16 @@ const Sahne = (() => {
   function yaziPano(yazi, x, y, z, ry, w, h, arka, renk) {
     const t = tuval(512, Math.round(512 * h / w), (g, W, H) => {
       g.fillStyle = arka; g.fillRect(0, 0, W, H);
-      const satir = yazi.split('\n'); const f = Math.min(H / satir.length * 0.62, 90);
-      g.font = `900 ${f}px Nunito, Arial`; g.fillStyle = renk; g.textAlign = 'center'; g.textBaseline = 'middle';
-      satir.forEach((s, i) => g.fillText(s, W / 2, H / (satir.length + 1) * (i + 1)));
+      const satir = yazi.split('\n');
+      g.fillStyle = renk; g.textAlign = 'center'; g.textBaseline = 'middle';
+      // her satır kendi boyunda: tabelanın genişliğine sığana kadar küçültülür
+      satir.forEach((s, i) => {
+        let f = Math.min(H / satir.length * 0.62, 90);
+        g.font = `900 ${f}px Nunito, Arial`;
+        const w = g.measureText(s).width, sinir = W * 0.92;
+        if (w > sinir) { f *= sinir / w; g.font = `900 ${f}px Nunito, Arial`; }
+        g.fillText(s, W / 2, H / (satir.length + 1) * (i + 1));
+      });
     });
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t, transparent: true })); m.position.set(x, y, z); m.rotation.y = ry; scene.add(m); return m;
   }
