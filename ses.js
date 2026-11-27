@@ -58,16 +58,71 @@ const Ses = (() => {
     s.connect(f).connect(g).connect(ana); s.start();
   }
 
+  // ---------- Oyuncuların kendi kaydettiği "Ah!" sesleri ----------
+  // Kayıt olduğu gibi çalınır (kalınlaştırma / inceltme yok); sadece baştaki ve sondaki sessizlik kırpılır.
+  const ahlar = new Map();   // oyuncu id → { veri, buf }
+  async function ahYukle(id, veri) {
+    baslat(); if (!ctx || !veri) { ahlar.delete(id); return false; }
+    if (ahlar.get(id)?.veri === veri) return true;
+    try {
+      const ikili = Uint8Array.from(atob(veri.split(',')[1]), c => c.charCodeAt(0)).buffer;
+      const buf = await new Promise((ok, red) => ctx.decodeAudioData(ikili, ok, red));
+      const kirp = sessizlikKirp(buf);
+      if (!kirp) return false;
+      ahlar.set(id, { veri, buf: kirp });
+      return true;
+    } catch (e) { return false; }
+  }
+  function sessizlikKirp(buf) {
+    const d = buf.getChannelData(0); let tepe = 0;
+    for (let i = 0; i < d.length; i++) tepe = Math.max(tepe, Math.abs(d[i]));
+    if (tepe < 0.01) return null;   // hiç ses yok
+    const esik = tepe * 0.08, sr = buf.sampleRate;
+    let bas = 0, son = d.length - 1;
+    while (bas < d.length && Math.abs(d[bas]) < esik) bas++;
+    while (son > bas && Math.abs(d[son]) < esik) son--;
+    bas = Math.max(0, bas - Math.floor(sr * 0.02)); son = Math.min(d.length - 1, son + Math.floor(sr * 0.12));
+    const n = son - bas + 1, yeni = ctx.createBuffer(buf.numberOfChannels, n, sr);
+    for (let k = 0; k < buf.numberOfChannels; k++) yeni.getChannelData(k).set(buf.getChannelData(k).subarray(bas, son + 1));
+    return yeni;
+  }
+  function ahCal(id, k = 1, gecikme = 0) {
+    const a = ahlar.get(id); if (!a || !ctx || !acik) return false;
+    const s = ctx.createBufferSource(), g = ctx.createGain();
+    s.buffer = a.buf; g.gain.value = 1.6 * k;   // ana ses seviyesi 0.6 olduğu için kayıt biraz yükseltilir
+    s.connect(g).connect(ana); s.start(ctx.currentTime + gecikme);
+    return true;
+  }
+  // Mikrofondan kısa kayıt: 1,6 sn. Sonuç: data: adresi (base64)
+  async function ahKaydet(sure = 1600) {
+    const akis = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+    const tip = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/ogg;codecs=opus', 'audio/webm'].find(t => window.MediaRecorder?.isTypeSupported?.(t));
+    const kayit = new MediaRecorder(akis, { ...(tip ? { mimeType: tip } : {}), audioBitsPerSecond: 32000 });
+    const parcalar = [];
+    kayit.ondataavailable = e => { if (e.data.size) parcalar.push(e.data); };
+    const bitti = new Promise(ok => { kayit.onstop = ok; });
+    kayit.start();
+    await new Promise(ok => setTimeout(ok, sure));
+    kayit.stop(); await bitti;
+    akis.getTracks().forEach(t => t.stop());
+    const blob = new Blob(parcalar, { type: kayit.mimeType || tip || 'audio/webm' });
+    return await new Promise(ok => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(blob); });
+  }
+
   return {
-    baslat, degistir, get acik() { return acik; },
+    baslat, degistir, get acik() { return acik; }, ahYukle, ahCal, ahKaydet, ahVar: id => ahlar.has(id),
     // ŞAPLAK! keskin çatlama + ten şakırtısı + tok gümleme + odada yankı, ardından "Ah!"
-    saplak(k = 1, ah = true) {
+    // ahId: şaplağı yiyen oyuncu; kendi kaydettiği "ah" çalınır, kaydı yoksa yapay ses
+    saplak(k = 1, ahId = null) {
       gurultu(0.07, 1.0 * k, 3200, 'bandpass', 0, 0.7, 1800, 0, true);
       gurultu(0.035, 0.8 * k, 6500, 'highpass', 0, 0.5, null, 0, true);
       gurultu(0.16, 0.6 * k, 900, 'lowpass', 0.004, 0.9, 300, 0, true);
       ton(160, 0.13, 'sine', 0.55 * k, 55, 0.003);
       gurultu(0.4, 0.12 * k, 1700, 'bandpass', 0.03, 1.2, 900, 0, true);
-      if (ah) { const p = 0.9 + Math.random() * 0.4; sesli(260 * p, 800, 1250, 0.45, 0.2 * k, 0.14, 170 * p); }
+      if (!ahCal(ahId, k, 0.12)) {   // kayıt yoksa: daha doğal, insan sesine yakın "Ah!"
+        const p = 0.92 + Math.random() * 0.16;
+        sesli(330 * p, 850, 1350, 0.4, 0.16 * k, 0.13, 250 * p);
+      }
     },
     salla() { gurultu(0.14, 0.12, 1200, 'bandpass', 0, 1.5, 3000, 0.08); },
     adim(k = 1) { gurultu(0.06, 0.05 * k, 600 + Math.random() * 300, 'lowpass', 0, 1); },

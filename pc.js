@@ -11,37 +11,13 @@ const PC = (() => {
   let kok, pencereler, cb = {}, rol = 'it', isler = [], aktif = null, para = 0;
   const claude = { yaziyor: false, gorev: null, hazir: null, kuyruk: '', hedefEl: null };
 
-  const ROLLER = {
-    muhendis: { ad: 'Mühendis', em: '📐', renk: '#3a7ae8' },
-    mekanik: { ad: 'Mekanik', em: '🔧', renk: '#e8902a' },
-    it: { ad: 'IT', em: '💻', renk: '#2aa860' },
-  };
-  const GOREVLER = {
-    mekanik: [
-      { tur: 'kablo', ad: 'Motorun kablolarını bağla', em: '🔌', odul: 70 },
-      { tur: 'ariza', ad: 'Aşırı ısınan parçaları bul', em: '🌡️', odul: 60 },
-      { tur: 'civata', ad: 'Cıvataları sırayla sık', em: '🔩', odul: 60 },
-    ],
-    muhendis: [
-      { tur: 'hesap', ad: 'Yük hesaplarını yap', em: '🧮', odul: 80 },
-      { tur: 'olcu', ad: 'Çizimdeki ölçüyü ayarla', em: '📏', odul: 50 },
-      { tur: 'parca', ad: 'Eksik parçaları seç', em: '🧩', odul: 60 },
-    ],
-    it: [
-      { tur: 'port', ad: 'Ağ kablolarını porta tak', em: '🌐', odul: 60 },
-      { tur: 'sunucu', ad: 'Çöken sunucuları başlat', em: '🖥️', odul: 80 },
-      { tur: 'sifre', ad: 'Şifre sıfırlama talebi', em: '🔑', odul: 70 },
-    ],
-  };
-  const CLAUDE_ISLER = {
-    muhendis: ['proje ilerleme raporu', 'statik hesap özeti', 'toplantı tutanağı'],
-    mekanik: ['bakım raporu', 'yedek parça sipariş e-postası', 'arıza tutanağı'],
-    it: ['sunucu kesintisi açıklaması', 'yeni şifre kuralları duyurusu', 'yedekleme betiği'],
-  };
+  const ROLLER = Gorevler.ROLLER, GOREVLER = Gorevler.LISTE, CLAUDE_ISLER = Gorevler.CLAUDE_ISLER;
+  const IS_SAYI = 5;   // iş listesinde aynı anda kaç iş görünür
   const CLAUDE_ODUL = 150;
 
   function kur(r, geri) {
     rol = ROLLER[r] ? r : 'it'; cb = geri || {};
+    Gorevler.etkinlikFn(() => cb.etkinlik?.());
     kok = $('pcEkran');
     kok.innerHTML = `
       <div class="masaustu">
@@ -58,14 +34,14 @@ const PC = (() => {
     ['pointerdown', 'keydown'].forEach(t => kok.addEventListener(t, () => cb.etkinlik?.(), true));
     kok.addEventListener('keydown', e => { if (e.key !== 'Enter' && e.key.length === 1) Ses.klavye(); });
     isler = [];
-    while (isler.length < 3) isler.push(yeniIs());
+    while (isler.length < IS_SAYI) isler.push(yeniIs());
     claude.yaziyor = false; claude.gorev = null; claude.hazir = null; claude.mesajlar = [];
     aktif = null; para = 0;
     paraGoster(0);
     islerAc();
   }
   function yeniIs() {
-    const havuz = GOREVLER[rol].filter(g => !isler.some(i => i.tur === g.tur));
+    const havuz = GOREVLER[rol].filter(g => !isler.some(i => i && i.ad === g.ad));
     const g = havuz[Math.floor(Math.random() * havuz.length)] || GOREVLER[rol][0];
     return { ...g, odul: g.odul + rnd(-10, 15) };
   }
@@ -109,137 +85,16 @@ const PC = (() => {
     cb.gorevBitti?.(g.odul, g.ad);
     Ses.para();
     bildir(`✅ ${g.ad}: +${g.odul} ₺`, 'iyi');
-    isler[i] = yeniIs();
+    isler[i] = null; isler[i] = yeniIs();
     setTimeout(islerAc, 700);
   }
   function isBasla(i) {
     const g = isler[i];
     aktif = g;
-    const f = OYUNLAR[g.tur];
     const ic = pencere(`${g.em} ${g.ad}`, '<div class="mini"></div>', 'isP');
-    f(ic.querySelector('.mini'), () => isBitti(i));
+    g.kur(ic.querySelector('.mini'), () => isBitti(i));
   }
   const hataSalla = el => { el.classList.remove('salla'); void el.offsetWidth; el.classList.add('salla'); Ses.hata(); };
-
-  // ---------- Mini görevler ----------
-  const RENKLER = [['#e84a3a', 'Kırmızı'], ['#3a7ae8', 'Mavi'], ['#f0c030', 'Sarı'], ['#40b060', 'Yeşil']];
-  const OYUNLAR = {
-    // Mekanik: soldaki kabloyu sağdaki aynı renkli uca bağla
-    kablo(el, bitti) {
-      const sag = karistir([0, 1, 2, 3]);
-      el.innerHTML = `<p class="mYazi">Soldaki kabloya, sonra sağdaki aynı renk uca tıkla.</p>
-        <div class="kablo"><svg class="kabloCiz"></svg>
-          <div class="kSol">${RENKLER.map((r, i) => `<button class="uc" data-s="${i}" style="--r:${r[0]}"></button>`).join('')}</div>
-          <div class="kMotor">⚙️</div>
-          <div class="kSag">${sag.map(i => `<button class="uc" data-g="${i}" style="--r:${RENKLER[i][0]}"></button>`).join('')}</div></div>`;
-      let secili = null; const bagli = new Set(); const svg = el.querySelector('svg');
-      const ciz = () => {
-        const r0 = el.querySelector('.kablo').getBoundingClientRect();
-        svg.innerHTML = [...bagli].map(i => { const a = el.querySelector(`[data-s="${i}"]`).getBoundingClientRect(), b = el.querySelector(`[data-g="${i}"]`).getBoundingClientRect(); return `<line x1="${a.left + a.width / 2 - r0.left}" y1="${a.top + a.height / 2 - r0.top}" x2="${b.left + b.width / 2 - r0.left}" y2="${b.top + b.height / 2 - r0.top}" stroke="${RENKLER[i][0]}" stroke-width="7" stroke-linecap="round"/>`; }).join('');
-      };
-      el.querySelectorAll('[data-s]').forEach(b => { b.onclick = () => { if (bagli.has(+b.dataset.s)) return; el.querySelectorAll('[data-s]').forEach(x => x.classList.remove('sec')); secili = +b.dataset.s; b.classList.add('sec'); Ses.tik(); }; });
-      el.querySelectorAll('[data-g]').forEach(b => { b.onclick = () => {
-        if (secili === null) return;
-        if (+b.dataset.g === secili) { bagli.add(secili); b.classList.add('tamam'); el.querySelector(`[data-s="${secili}"]`).classList.add('tamam'); secili = null; Ses.tik(); ciz(); if (bagli.size === 4) setTimeout(bitti, 300); }
-        else { hataSalla(b); }
-      }; });
-    },
-    // Mekanik: sıcaklığı 100 °C üstü olan 2 parçayı bul
-    ariza(el, bitti) {
-      const P = karistir(['⚙️', '🔩', '🛞', '🔋', '💡', '🧯', '🪛', '⛽', '🔧']);
-      const bozuk = new Set(karistir([...Array(9).keys()]).slice(0, 2));
-      const isi = P.map((_, i) => bozuk.has(i) ? rnd(104, 135) : rnd(42, 96));
-      el.innerHTML = `<p class="mYazi">Sıcaklığı <b>100 °C'nin üstünde</b> olan 2 parçayı bul ve tıkla.</p><div class="ariza">${P.map((p, i) => `<button data-i="${i}"><span>${p}</span><small>${isi[i]} °C</small></button>`).join('')}</div>`;
-      let bulunan = 0;
-      el.querySelectorAll('[data-i]').forEach(b => { b.onclick = () => {
-        if (b.classList.contains('tamam')) return;
-        if (bozuk.has(+b.dataset.i)) { b.classList.add('tamam'); Ses.tik(); if (++bulunan === 2) setTimeout(bitti, 300); } else hataSalla(b);
-      }; });
-    },
-    // Mekanik: cıvatalar çapraz sırayla sıkılır (numaralara bak)
-    civata(el, bitti) {
-      const sira = [1, 4, 2, 5, 3, 6];
-      el.innerHTML = `<p class="mYazi">Cıvataları <b>1'den 6'ya</b> sırayla sık.</p><div class="flans">${sira.map((n, i) => { const a = i / 6 * Math.PI * 2 - Math.PI / 2; return `<button data-n="${n}" style="left:${50 + Math.cos(a) * 36}%;top:${50 + Math.sin(a) * 36}%">${n}</button>`; }).join('')}<div class="flansOrta"></div></div>`;
-      let beklenen = 1;
-      el.querySelectorAll('[data-n]').forEach(b => { b.onclick = () => {
-        if (+b.dataset.n === beklenen) { b.classList.add('tamam'); Ses.tik(); if (++beklenen > 6) setTimeout(bitti, 300); } else if (!b.classList.contains('tamam')) hataSalla(b);
-      }; });
-    },
-    // Mühendis: 3 hesap sorusu
-    hesap(el, bitti) {
-      const sorular = Array.from({ length: 3 }, () => {
-        const t = rnd(0, 2);
-        if (t === 0) { const a = rnd(12, 48), b = rnd(3, 9); return [`Kiriş yükü: ${a} kN × ${b} m = ?`, a * b]; }
-        if (t === 1) { const a = rnd(120, 480), b = rnd(40, 160); return [`Toplam beton: ${a} + ${b} m³ = ?`, a + b]; }
-        const b = rnd(3, 9), s = rnd(8, 30); return [`${s * b} ton yük ${b} kolona eşit bölünürse, kolon başına = ?`, s];
-      });
-      let i = 0;
-      const goster = () => {
-        el.innerHTML = `<p class="mYazi">Soru ${i + 1} / 3</p><div class="hesap"><div class="soru">${sorular[i][0]}</div><input inputmode="numeric" class="cevap" autocomplete="off"><button class="onay">Onayla</button></div>`;
-        const inp = el.querySelector('input'), ok = () => {
-          if (+inp.value.trim() === sorular[i][1]) { Ses.tik(); if (++i === 3) bitti(); else goster(); }
-          else { hataSalla(inp); inp.select(); }
-        };
-        el.querySelector('.onay').onclick = ok; inp.onkeydown = e => { if (e.key === 'Enter') ok(); };
-        setTimeout(() => inp.focus(), 50);
-      };
-      goster();
-    },
-    // Mühendis: kaydırıcıyla ölçüyü tam ayarla
-    olcu(el, bitti) {
-      const hedef = rnd(60, 280);
-      el.innerHTML = `<p class="mYazi">Parçanın boyunu tam <b>${hedef} mm</b> yap (±2).</p><div class="olcu"><div class="olcuParca"><div class="olcuCubuk"></div></div><div class="olcuDeger">0 mm</div><input type="range" min="0" max="300" value="${rnd(0, 300)}"><button class="onay">Onayla</button></div>`;
-      const r = el.querySelector('input'), c = el.querySelector('.olcuCubuk'), d = el.querySelector('.olcuDeger');
-      const ciz = () => { c.style.width = (r.value / 300 * 100) + '%'; d.textContent = r.value + ' mm'; };
-      r.oninput = () => { ciz(); cb.etkinlik?.(); }; ciz();
-      el.querySelector('.onay').onclick = () => { if (Math.abs(r.value - hedef) <= 2) bitti(); else hataSalla(d); };
-    },
-    // Mühendis: çizimde istenen 3 parçayı seç
-    parca(el, bitti) {
-      const S = ['⚪', '🟥', '🔺', '⬛', '🔷', '⭐', '🟢', '🟨'];
-      const istenen = new Set(karistir([...S]).slice(0, 3));
-      el.innerHTML = `<p class="mYazi">Teknik çizimde eksik olan parçaları seç:</p><div class="cizim">${[...istenen].map(s => `<span class="golge">${s}</span>`).join('')}</div><div class="parcalar">${karistir([...S]).map(s => `<button data-s="${s}">${s}</button>`).join('')}</div>`;
-      let n = 0;
-      el.querySelectorAll('[data-s]').forEach(b => { b.onclick = () => {
-        if (b.classList.contains('tamam')) return;
-        if (istenen.has(b.dataset.s)) { b.classList.add('tamam'); el.querySelectorAll('.golge').forEach(g => { if (g.textContent === b.dataset.s) g.classList.add('dolu'); }); Ses.tik(); if (++n === 3) setTimeout(bitti, 300); } else hataSalla(b);
-      }; });
-    },
-    // IT: talepteki port numarasına kabloyu tak (3 kez)
-    port(el, bitti) {
-      const talepler = karistir([...Array(12).keys()].map(i => i + 1)).slice(0, 3);
-      let i = 0;
-      el.innerHTML = `<p class="mYazi">Talep: <b class="talep"></b></p><div class="portlar">${Array.from({ length: 12 }, (_, k) => `<button data-p="${k + 1}"><span>${k + 1}</span></button>`).join('')}</div>`;
-      const yaz = () => { el.querySelector('.talep').textContent = `Muhasebe bilgisayarını PORT ${talepler[i]}'e tak (${i + 1}/3)`; };
-      yaz();
-      el.querySelectorAll('[data-p]').forEach(b => { b.onclick = () => {
-        if (+b.dataset.p === talepler[i]) { b.classList.add('tamam'); Ses.tik(); if (++i === 3) setTimeout(bitti, 300); else yaz(); } else if (!b.classList.contains('tamam')) hataSalla(b);
-      }; });
-    },
-    // IT: kırmızı ışıklı sunucuları seç, sonra yeniden başlat (bekle)
-    sunucu(el, bitti) {
-      const bozuk = new Set(karistir([...Array(8).keys()]).slice(0, 3));
-      el.innerHTML = `<p class="mYazi">Kırmızı ışığı yanan sunucuları seç, sonra <b>Yeniden başlat</b>.</p><div class="sunucular">${Array.from({ length: 8 }, (_, k) => `<button data-s="${k}"><i class="${bozuk.has(k) ? 'kirmizi' : 'yesil'}"></i>SRV-0${k + 1}</button>`).join('')}</div><button class="onay">🔄 Yeniden başlat</button><div class="ilerleCubuk"><div></div></div>`;
-      const sec = new Set();
-      el.querySelectorAll('[data-s]').forEach(b => { b.onclick = () => { const k = +b.dataset.s; if (sec.has(k)) { sec.delete(k); b.classList.remove('sec'); } else { sec.add(k); b.classList.add('sec'); } Ses.tik(); }; });
-      el.querySelector('.onay').onclick = () => {
-        const dogru = sec.size === 3 && [...sec].every(k => bozuk.has(k));
-        if (!dogru) return hataSalla(el.querySelector('.sunucular'));
-        const c = el.querySelector('.ilerleCubuk div'); let p = 0;
-        el.querySelector('.onay').disabled = true;
-        const z = setInterval(() => { if (!el.isConnected) return clearInterval(z); p += 4; c.style.width = p + '%'; cb.etkinlik?.(); if (p >= 100) { clearInterval(z); el.querySelectorAll('i.kirmizi').forEach(i => i.className = 'yesil'); setTimeout(bitti, 300); } }, 120);
-      };
-    },
-    // IT: yeni şifreyi aynen yaz
-    sifre(el, bitti) {
-      const k = ['Kedi', 'Simit', 'Lahmacun', 'Patron', 'Kahve', 'Ayran', 'Pide', 'Martı'][rnd(0, 7)];
-      const sifre = `${k}-${rnd(100, 999)}${'!?#*'[rnd(0, 3)]}`;
-      el.innerHTML = `<p class="mYazi">Ahmet Bey şifresini unutmuş 🙄 Yeni şifreyi aynen yaz:</p><div class="hesap"><div class="soru sifreYazi">${sifre}</div><input class="cevap" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="onay">Sıfırla</button></div>`;
-      const inp = el.querySelector('input'), ok = () => { if (inp.value === sifre) bitti(); else { hataSalla(inp); } };
-      el.querySelector('.onay').onclick = ok; inp.onkeydown = e => { if (e.key === 'Enter') ok(); };
-      setTimeout(() => inp.focus(), 50);
-    },
-  };
 
   // ---------- Claude ----------
   function claudeAc() {
@@ -319,7 +174,10 @@ const PC = (() => {
       'arıza tutanağı': `Tabii! **Arıza Tutanağı**\n\n**Makine:** CNC-2\n**Saat:** 10:47\n**Belirti:** Makine çalışırken garip bir "şap" sesi duyuldu.\n**İnceleme:** Sesin makineden değil, ofisten geldiği anlaşıldı. 🤔\n**Yapılan işlem:** Kesici uç değiştirildi, test edildi.\n**Sonuç:** Makine çalışıyor.`,
       'sunucu kesintisi açıklaması': `Elbette, kullanıcı dostu bir açıklama yazdım:\n\n**Konu:** Bu sabahki kesinti hakkında\n\nDeğerli çalışma arkadaşlarımız,\nSaat 09:12–09:40 arasında e-posta sunucumuz kısa süreli erişilemez oldu. Sorun bir güncellemeden kaynaklandı ve **çözüldü** ✅\nVerilerde kayıp yoktur. Anlayışınız için teşekkür ederiz.\n\nBilgi İşlem Ekibi 💻`,
       'yeni şifre kuralları duyurusu': `Hazır! 🔐 **Yeni Şifre Kuralları**\n\n1. En az 12 karakter olmalı.\n2. Büyük harf, küçük harf, sayı ve sembol içermeli.\n3. "123456" ve "patron123" artık **yasak**.\n4. Şifreler 90 günde bir değişecek.\n5. Şifreni ekranın kenarına yapıştırma. Evet, sana diyorum. 🙂`,
-      'yedekleme betiği': `Tabii! İşte basit bir yedekleme betiği:\n\n\`#!/bin/bash\`\n\`tarih=$(date +%F)\`\n\`tar -czf /yedek/ofis-$tarih.tar.gz /veriler\`\n\`find /yedek -mtime +30 -delete\`\n\nBu betik her gün verileri sıkıştırıp yedekler ve 30 günden eski yedekleri siler. Cron'a eklemek için: \`0 2 * * * /betik.sh\` ✅`,
+      'devre test raporu': `Hazırladım! ⚡ **Devre Test Raporu**\n\n• Besleme gerilimi: 5,02 V ✅\n• Akım tüketimi: 120 mA (sınırın altında)\n• Osiloskop: 1 kHz kare dalga temiz, gürültü yok\n• Sorun: R7 direnci biraz ısınıyor, 1/2 W'lık ile değiştirilmeli\n\n**Sonuç:** Kart seri üretime uygun. 👍`,
+      'ürün kullanım kılavuzu': `Tabii! 📘 **Kullanım Kılavuzu**\n\n**1. Kurulum:** Cihazı düz bir yüzeye koyun, adaptörü takın.\n**2. Açma:** Güç düğmesine 2 saniye basılı tutun. Yeşil ışık yanar.\n**3. Uyarı:** Cihazı suya sokmayın. Patrona da vermeyin. 🙂\n**4. Sorun giderme:** Çalışmazsa kapatıp açın.\n\nGaranti süresi: 2 yıl.`,
+      'kod inceleme notları': `Hemen! 🔍 **Kod İnceleme Notları**\n\n1. \`hesapla()\` fonksiyonu çok uzun, ikiye bölünebilir.\n2. Değişken adı \`x\` yerine \`toplamMaas\` daha anlaşılır olur.\n3. Döngüde gereksiz bir \`console.log\` kalmış.\n4. Testler geçiyor ✅\n\n**Karar:** Küçük düzeltmelerle onaylanabilir.`,
+      'yedekleme betiği':`Tabii! İşte basit bir yedekleme betiği:\n\n\`#!/bin/bash\`\n\`tarih=$(date +%F)\`\n\`tar -czf /yedek/ofis-$tarih.tar.gz /veriler\`\n\`find /yedek -mtime +30 -delete\`\n\nBu betik her gün verileri sıkıştırıp yedekler ve 30 günden eski yedekleri siler. Cron'a eklemek için: \`0 2 * * * /betik.sh\` ✅`,
     };
     return (sablon[is] || `Tabii, hemen hazırlıyorum: **${is}**.\n\nİsteğin: "${kisa}"\n\nGerekli bilgileri topladım, düzenledim ve özetledim. Umarım işini görür! ✨`);
   }
@@ -332,8 +190,19 @@ const PC = (() => {
     return ['Güzel soru! Bunu adım adım düşünelim: önce iş listesine bakalım. 🙂', 'Elbette yardımcı olabilirim. Biraz daha ayrıntı verir misin?', 'Anladım! Bu konuda sana birkaç öneri sunabilirim: bol su iç, sık mola ver, arkanı kolla. 👀'][rnd(0, 2)];
   }
 
+  // Öğle arasında ekranın üstüne "mola" perdesi iner (iş yapılamaz; Claude yazmaya devam eder)
+  function mola(v) {
+    if (!kok) return;
+    let k = kok.querySelector('.molaKapak');
+    if (v && !k) {
+      k = document.createElement('div'); k.className = 'molaKapak';
+      k.innerHTML = '<div class="molaEm">🥙🥤</div><b>Öğle arası!</b><span>Metin Usta Kebap geldi, afiyet olsun.<br>İşler 13:00\'te devam ediyor.</span><small>Patron da yemekte… etrafta gezmek serbest 😏</small>';
+      kok.appendChild(k);
+    } else if (!v && k) k.remove();
+  }
+
   return {
-    kur, kare, paraGoster, saatCiz, bildir, ROLLER,
+    mola, kur, kare, paraGoster, saatCiz, bildir, ROLLER,
     get claudeYaziyor() { return claude.yaziyor; },
     aktiflikFn(f) { aktifMi = f; },
   };

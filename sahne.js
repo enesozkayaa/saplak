@@ -93,9 +93,43 @@ const Sahne = (() => {
     kutu(0.05, 1.2, 2.6, 0xfafafa, x2 - 0.04, 1.6, 2.6, scene, false);
     yaziPano('HEDEF: %200 BÜYÜME!\nMOLA YOK ☕✖', x2 - 0.07, 1.65, 2.6, -Math.PI / 2, 2.4, 1.0, '#ffffff00', '#c0202a');
     // Duvar saati (patronun üstünde)
-    const saat = tuval(128, 128, (g) => { g.fillStyle = '#fff'; g.beginPath(); g.arc(64, 64, 60, 0, 7); g.fill(); g.lineWidth = 6; g.strokeStyle = '#222'; g.stroke(); for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; g.fillStyle = '#222'; g.fillRect(64 + Math.sin(a) * 48 - 2, 64 - Math.cos(a) * 48 - 4, 4, 8); } g.lineWidth = 5; g.beginPath(); g.moveTo(64, 64); g.lineTo(64, 28); g.stroke(); g.lineWidth = 3; g.beginPath(); g.moveTo(64, 64); g.lineTo(94, 70); g.stroke(); });
-    const s = new THREE.Mesh(new THREE.CircleGeometry(0.35, 24), new THREE.MeshBasicMaterial({ map: saat })); s.position.set(x1 + 0.03, 2.5, -2.4); s.rotation.y = Math.PI / 2; scene.add(s);
+    // Duvar saati: oyundaki mesai saatini gösterir (Sahne.saatAyarla)
+    const sc = document.createElement('canvas'); sc.width = sc.height = 256;
+    saatDoku = new THREE.CanvasTexture(sc); saatDoku.colorSpace = THREE.SRGBColorSpace; saatDoku.userData = { c: sc, dk: -1 };
+    saatAyarla(8 * 60);
+    [[x1 + 0.03, 2.5, -2.4, Math.PI / 2], [x2 - 0.03, 2.5, -2.4, -Math.PI / 2]].forEach(([x, y, z, ry]) => {
+      const s = new THREE.Mesh(new THREE.CircleGeometry(0.38, 32), new THREE.MeshBasicMaterial({ map: saatDoku })); s.position.set(x + (ry > 0 ? 0.01 : -0.01), y, z); s.rotation.y = ry; scene.add(s);
+    });
   }
+  let saatDoku = null;
+  function saatAyarla(dk) {
+    dk = Math.floor(dk); if (!saatDoku || saatDoku.userData.dk === dk) return; saatDoku.userData.dk = dk;
+    const g = saatDoku.userData.c.getContext('2d'), M = 128;
+    g.clearRect(0, 0, 256, 256);
+    g.fillStyle = '#fff'; g.beginPath(); g.arc(M, M, 122, 0, 7); g.fill(); g.lineWidth = 12; g.strokeStyle = '#222'; g.stroke();
+    g.fillStyle = '#222'; g.font = '900 30px Nunito, Arial'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    for (let i = 1; i <= 12; i++) { const a = i / 12 * Math.PI * 2; g.fillText(i, M + Math.sin(a) * 88, M - Math.cos(a) * 88); }
+    for (let i = 0; i < 60; i++) { const a = i / 60 * Math.PI * 2, u = i % 5 ? 4 : 0; g.fillRect(M + Math.sin(a) * 108 - 1.5, M - Math.cos(a) * 108 - 1.5, 3 + u * 0, 3); }
+    const ibre = (a, boy, kal, renk) => { g.save(); g.translate(M, M); g.rotate(a); g.fillStyle = renk; g.beginPath(); g.roundRect(-kal / 2, -boy, kal, boy + 14, kal / 2); g.fill(); g.restore(); };
+    const s = (dk / 60) % 12, d = dk % 60;
+    ibre(s / 12 * Math.PI * 2, 62, 11, '#222');
+    ibre(d / 60 * Math.PI * 2, 92, 7, '#222');
+    g.fillStyle = '#c8202a'; g.beginPath(); g.arc(M, M, 8, 0, 7); g.fill();
+    saatDoku.needsUpdate = true;
+  }
+  // Öğle yemeği: her koltuğun önüne tabak (dürüm + domates) ve ayran
+  const yemekler = [];
+  function yemekKur(g) {
+    const y = new THREE.Group(); y.visible = false; g.add(y);
+    silindir(0.17, 0.15, 0.02, 0xffffff, 0.62, 0.012, 0.28, y, 20);
+    for (let i = 0; i < 2; i++) { const d = silindir(0.035, 0.035, 0.2, 0xe8c890, 0.6 + i * 0.07, 0.05, 0.27, y, 10); d.rotation.x = Math.PI / 2; d.rotation.z = 0.3; }
+    for (let i = 0; i < 3; i++) silindir(0.025, 0.025, 0.012, 0xd83a2a, 0.52 + i * 0.05, 0.03, 0.36, y, 8);
+    silindir(0.04, 0.035, 0.03, 0x4a9a3a, 0.72, 0.03, 0.36, y, 8);
+    silindir(0.045, 0.04, 0.13, 0xffffff, 0.88, 0.065, 0.12, y, 10);
+    silindir(0.046, 0.046, 0.012, 0x3a7ae8, 0.88, 0.13, 0.12, y, 10);
+    yemekler.push(y);
+  }
+  function yemekGoster(v) { yemekler.forEach(y => { y.visible = v; }); }
   function yaziPano(yazi, x, y, z, ry, w, h, arka, renk) {
     const t = tuval(512, Math.round(512 * h / w), (g, W, H) => {
       g.fillStyle = arka; g.fillRect(0, 0, W, H);
@@ -129,6 +163,7 @@ const Sahne = (() => {
     const ekran = new THREE.Mesh(new THREE.PlaneGeometry(0.57, 0.33), new THREE.MeshBasicMaterial({ map: t }));
     ekran.position.set(0, 0.42, 0.398); ekran.rotation.y = Math.PI; g.add(ekran);
     ekranlar[no] = { c, t, durum: null };
+    yemekKur(g);
     ekranCiz(no, 'kapali');
     // Klavye, fare, kupa
     kutu(0.44, 0.02, 0.15, 0x303036, 0, 0.012, 0.16, g);
@@ -267,7 +302,7 @@ const Sahne = (() => {
   function temizle(o) { o.traverse?.(c => { if (c.material?.map) c.material.map.dispose(); }); }
 
   return {
-    kur, render, etiketYap, baloncuk, spriteSil, sapEfekt, sarsinti, ekranCiz, temizle, RENKLER,
+    kur, render, etiketYap, baloncuk, saatAyarla, yemekGoster, spriteSil, sapEfekt, sarsinti, ekranCiz, temizle, RENKLER,
     get scene() { return scene; }, get camera() { return camera; }, get renderer() { return renderer; },
     get patronKoltuk() { return patronKoltuk; }, koltukG,
   };

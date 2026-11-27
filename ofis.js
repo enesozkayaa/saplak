@@ -136,8 +136,14 @@ const Ofis = (() => {
     return (dx * fx + dz * fz) / d < -0.2;   // hedefin baktığı yönün tersi tarafında
   }
 
-  const aciFark = (a, b) => { let d = b - a; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return d; };
+  // Mesai 08:00-17:00 (9 saat) seçilen süreye bölünür; 12:00-13:00 öğle arası
+  const MESAI = { bas: 8 * 60, son: 17 * 60, molaBas: 12 * 60, molaSon: 13 * 60 };
+  const saatDk = (t, sure) => MESAI.bas + Math.max(0, Math.min(1, t / sure)) * (MESAI.son - MESAI.bas);
+  const dkdenT = (dk, sure) => (dk - MESAI.bas) / (MESAI.son - MESAI.bas) * sure;
+  const molaMi = (t, sure) => { const d = saatDk(t, sure); return t >= 0 && d >= MESAI.molaBas && d < MESAI.molaSon; };
 
-  return { ODA, MASA, KOLTUKLAR, kalkYeri, PATRON, KUTULAR, GOVDE_R, it, yol, devriye, gorunur, gorur, arkasinda, SAPLAK_MENZIL, aciFark, DUGUMLER };
+  const aciFark =(a, b) => { let d = b - a; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return d; };
+
+  return { MESAI, saatDk, dkdenT, molaMi, ODA, MASA, KOLTUKLAR, kalkYeri, PATRON, KUTULAR, GOVDE_R, it, yol, devriye, gorunur, gorur, arkasinda, SAPLAK_MENZIL, aciFark, DUGUMLER };
 })();
 if (typeof module !== 'undefined') module.exports = Ofis;

@@ -80,7 +80,7 @@ const Motor = (() => {
         break;
       case 'calis': o.sonCal = M.t; break;
       case 'gorev': {
-        if (M.t < 0 || !oturuyor(o) || o.azar) return;
+        if (M.t < 0 || !oturuyor(o) || o.azar || OF.molaMi(M.t, M.sure)) return;
         if (M.t - o.sonGorev < 2.5) return;
         const k = Math.max(0, Math.min(250, m.k | 0));
         o.sonGorev = M.t; o.sonCal = M.t; paraEkle(no, k, 'gorev'); o.ist.gorev++; o.ist.gorevPara += k;
@@ -172,6 +172,7 @@ const Motor = (() => {
       case 'oturuyor': {
         pa.x = P.koltuk.x; pa.z = P.koltuk.z; yawYaklas(P.sirtYaw, 3);
         if (M.azarSira.length) { pa.durum = 'kalkiyor'; pa.sure = 0.5; pa.sonra = 'eve'; break; }
+        if (OF.molaMi(M.t, M.sure)) { pa.sure = Math.max(pa.sure, rnd(1, 3)); break; }   // öğle arası: patron da yemekte
         if (pa.sure > 0) break;
         const supheli = enSupheli();
         if (supheli >= 0) { pa.durum = 'kalkiyor'; pa.sure = 0.6; pa.sonra = 'git'; pa.hedef = supheli; herkese({ tip: 'supheli', no: supheli }); break; }
@@ -184,7 +185,7 @@ const Motor = (() => {
         if (M.azarSira.length) { pa.durum = 'kalkiyor'; pa.sure = 0.4; pa.sonra = 'eve'; break; }
         const supheli = enSupheli();
         if (supheli >= 0) { pa.durum = 'kalkiyor'; pa.sure = 0.5; pa.sonra = 'git'; pa.hedef = supheli; herkese({ tip: 'supheli', no: supheli }); break; }
-        if (pa.sure <= 0) { pa.durum = 'geriDonuyor'; pa.sure = 0.8; herkese({ tip: 'gicir', geri: true }); }
+        if (pa.sure <= 0 || OF.molaMi(M.t, M.sure)) { pa.durum = 'geriDonuyor'; pa.sure = 0.8; herkese({ tip: 'gicir', geri: true }); }
         break;
       }
       case 'geriDonuyor': yawYaklas(P.sirtYaw, 4.2); if (pa.sure <= 0) { pa.durum = 'oturuyor'; pa.sure = rnd(...h.otur); } break;
@@ -256,11 +257,12 @@ const Motor = (() => {
     return en;
   }
   function supheKare(dt) {
-    const pa = M.patron, gor = patronGoruyor();
+    const pa = M.patron, gor = patronGoruyor(), mola = OF.molaMi(M.t, M.sure);
     M.o.forEach(o => {
       if (o.cikti || o.azar) return;
       if (gor && OF.gorur(pa.x, pa.z, pa.yaw, o.x, o.z)) {
-        if (!oturuyor(o)) o.suphe += SUPHE.ayakta * dt;
+        if (mola) o.suphe -= SUPHE.sonme * dt;   // öğle arasında gezmek serbest
+        else if (!oturuyor(o)) o.suphe += SUPHE.ayakta * dt;
         else if (o.a === 4 || !calisiyor(o)) o.suphe += SUPHE.bos * dt;
         else o.suphe += SUPHE.calisan * dt;
       } else o.suphe -= SUPHE.sonme * dt;

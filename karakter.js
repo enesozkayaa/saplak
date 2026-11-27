@@ -13,7 +13,18 @@ const Karakter = (() => {
     { ad: 'Estetikli', aciklama: 'Uzun saçlı, kaslı, burun ameliyatlı', ten: '#e2b08a', gomlek: '#b8323a', pantolon: '#2a2a2e', ayakkabi: '#f2f2f2', sac: 'uzun', sacRenk: '#5a3a1e', burunBant: true, gen: 1.22, kas: true, boy: 1.02, em: '👃' },
     { ad: 'Küpeli', aciklama: 'Uzun boylu, 90 kilo, küpeli', ten: '#dcae86', gomlek: '#e07a2a', kapsonlu: true, pantolon: '#2b2b33', ayakkabi: '#fafafa', sac: 'kisa', sacRenk: '#1a120c', kupe: true, gen: 1.08, boy: 1.1, em: '💎' },
   ];
-  const PATRON_TIP = { ad: 'Patron', ten: '#e8bc98', gomlek: '#f4f4f0', ceket: '#262b36', kravat: '#b8202a', pantolon: '#262b36', ayakkabi: '#111', sac: 'kisa', sacRenk: '#3a3632', gen: 1.12, gobek: 0.35, boy: 1.0 };
+  const PATRON_TIP = { ad: 'Patron', ten: '#e8bc98', gomlek: '#f4f4f0', ceket: '#262b36', kravat: '#b8202a', pantolon: '#262b36', ayakkabi: '#111', sac: 'kisa', sacRenk: '#3a3632', gen: 1.08, boy: 1.0 };
+
+  // Öğle yemeğini getiren kurye: kırmızı hırka, sırtında ve göğsünde "METİN USTA KEBAP", kırmızı kep
+  const KURYE_TIP = { ad: 'Kurye', ten: '#d9a77f', ceket: '#c81e28', gomlek: '#f4f4f0', pantolon: '#2b2b33', ayakkabi: '#111', sac: 'kisa', sacRenk: '#1a120c', kep: '#c81e28', yazi: ['METİN USTA', 'KEBAP'], gen: 1.02, boy: 1.0 };
+  function yaziDoku(satirlar, w, h, renk = '#ffffff', arka = null) {
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const g = c.getContext('2d');
+    if (arka) { g.fillStyle = arka; g.fillRect(0, 0, w, h); }
+    g.fillStyle = renk; g.textAlign = 'center'; g.textBaseline = 'middle';
+    satirlar.forEach((s, i) => { g.font = `900 ${i ? h * 0.36 : h * 0.3}px Nunito, Arial`; g.fillText(s, w / 2, h / (satirlar.length + 1) * (i + 1) + (i ? h * 0.04 : 0)); });
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+  }
 
   const geoCache = new Map(), matCache = new Map();
   const kutu = (w, h, d) => { const k = `k${w},${h},${d}`; if (!geoCache.has(k)) geoCache.set(k, new THREE.BoxGeometry(w, h, d)); return geoCache.get(k); };
@@ -23,7 +34,7 @@ const Karakter = (() => {
   function parca(geo, renk, x, y, z, ebeveyn, parlak) { const m = new THREE.Mesh(geo, mat(renk, parlak)); m.position.set(x, y, z); m.castShadow = true; ebeveyn.add(m); return m; }
 
   function yap(tipNo) {
-    const t = tipNo === 'patron' ? PATRON_TIP : (TIPLER[tipNo] || TIPLER[0]);
+    const t = tipNo === 'patron' ? PATRON_TIP : tipNo === 'kurye' ? KURYE_TIP : (TIPLER[tipNo] || TIPLER[0]);
     const g = new THREE.Group();
     const govdeG = new THREE.Group(); g.add(govdeG);
     const gen = t.gen || 1, inc = t.ince ? 0.86 : 1, kas = t.kas ? 1.18 : 1;
@@ -57,6 +68,12 @@ const Karakter = (() => {
       [-1, 1].forEach(s => parca(kutu(0.015, 0.16, 0.015), '#fff', s * 0.05, 1.42, gd / 2 + 0.015, govdeG));
     }
     parca(kutu(gw + 0.02, 0.08, gd + 0.02), '#222', 0, 0.88, 0, govdeG);   // kemer
+    if (t.yazi) {   // sırtta büyük, göğüste küçük yazı
+      const sirt = new THREE.Mesh(new THREE.PlaneGeometry(gw * 0.96, 0.36), new THREE.MeshBasicMaterial({ map: yaziDoku(t.yazi, 256, 128), transparent: true }));
+      sirt.position.set(0, 1.27, -gd / 2 - 0.006); sirt.rotation.y = Math.PI; govdeG.add(sirt);
+      const gogus = new THREE.Mesh(new THREE.PlaneGeometry(0.21, 0.105), new THREE.MeshBasicMaterial({ map: yaziDoku(t.yazi, 128, 64), transparent: true }));
+      gogus.position.set(-0.13, 1.38, gd / 2 + 0.006); govdeG.add(gogus);
+    }
     // Kollar: omuzdan döner, dirsekten bükülür
     const kol = s => {
       const p = new THREE.Group(); p.position.set((gw / 2 + 0.08 * kas) * s, 1.48, 0); govdeG.add(p);
@@ -110,6 +127,7 @@ const Karakter = (() => {
         [-1, 1].forEach(s => parca(kutu(0.04, 0.42, 0.22), t.sacRenk, s * 0.175, -0.04, -0.05, bas));
         break;
     }
+    if (t.kep) { parca(kutu(0.34, 0.1, 0.34), t.kep, 0, 0.2, 0, bas); parca(kutu(0.3, 0.025, 0.16), t.kep, 0, 0.16, 0.22, bas); }
     // Şaplak izi (ensede kırmızı el): gerektiğinde görünür
     const iz = parca(kutu(0.2, 0.17, 0.01), '#ff2a2a', 0, -0.08, -0.17 - (t.sac === 'uzun' ? 0.05 : 0), bas);
     iz.material = new THREE.MeshBasicMaterial({ color: 0xff2a2a, transparent: true, opacity: 0 });

@@ -3,9 +3,9 @@
 // Oyunu güncelleyip yüklerken ONBELLEK numarasını 1 artır (oyun.js SURUM ile aynı).
 // =============================================================
 
-const ONBELLEK = 'saplak-v1';
+const ONBELLEK = 'saplak-v2';
 const DOSYALAR = [
-  './', 'index.html', 'style.css', 'ofis.js', 'karakter.js', 'sahne.js', 'motor.js', 'ag.js', 'ses.js', 'pc.js', 'oyun.js',
+  './', 'index.html', 'style.css', 'ofis.js', 'karakter.js', 'sahne.js', 'motor.js', 'ag.js', 'ses.js', 'gorevler.js', 'pc.js', 'oyun.js',
   'manifest.webmanifest', 'ikonlar/ikon-192.png', 'ikonlar/ikon-512.png',
 ];
 
