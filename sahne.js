@@ -194,7 +194,7 @@ const Sahne = (() => {
     const ahsap = tuval(256, 64, (g, W, H) => { g.fillStyle = '#b07a4a'; g.fillRect(0, 0, W, H); for (let i = 0; i < 40; i++) { g.strokeStyle = `rgba(90,50,20,${0.1 + Math.random() * 0.2})`; g.beginPath(); const y = Math.random() * H; g.moveTo(0, y); g.bezierCurveTo(W / 3, y + Math.random() * 8 - 4, W * 2 / 3, y + Math.random() * 8 - 4, W, y); g.stroke(); } });
     kutu(w, 0.05, d, new THREE.MeshLambertMaterial({ map: ahsap }), cx, M.h - 0.025, 0);
     [[M.x1 + 0.1, M.z1 + 0.1], [M.x2 - 0.1, M.z1 + 0.1], [M.x1 + 0.1, M.z2 - 0.1], [M.x2 - 0.1, M.z2 - 0.1], [cx, M.z1 + 0.1], [cx, M.z2 - 0.1]].forEach(([x, z]) => kutu(0.07, M.h - 0.05, 0.07, 0x3a3a40, x, (M.h - 0.05) / 2, z));
-    kutu(0.04, 0.3, d - 0.3, 0xd8d8d8, cx, M.h + 0.15, 0);   // ortada alçak bölme
+    kutu(w - 0.3, 0.3, 0.04, 0xd8d8d8, cx, M.h + 0.15, 0);   // ortada, masa boyunca uzanan alçak bölme (iki taraftaki ekranların arasında)
     O.KOLTUKLAR.forEach(k => {
       bilgisayar(k.x, k.z, k.yaw, k.no);
       const s = sandalye(RENKLER[k.no] ? 0x2a2e38 : 0x2a2e38); s.position.set(k.x, 0, k.z); s.rotation.y = k.yaw; scene.add(s); koltukG[k.no] = s;
