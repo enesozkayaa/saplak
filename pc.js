@@ -39,8 +39,8 @@ const PC = (() => {
     claude.yaziyor = false; claude.gorev = null; claude.hazir = null; claude.mesajlar = [];
     aktif = null; para = 0;
     paraGoster(0);
-    mailler = []; toplanti = { durum: 'yok' }; acil = null;
-    mailEkle({ kimden: 'İnsan Kaynakları', konu: 'Hoş geldin! 👋', metin: 'Mesai 08:00\'de başlar, 17:00\'de biter. 12:00-13:00 öğle arası (Metin Usta Kebap geliyor 🥙).\nİş listesindeki görevleri yap, Claude\'u kullan, patronu kızdırma.\nVe lütfen ofiste şaplak atmayın. 🙏' }, true);
+    mailler = []; toplanti = { durum: 'yok' }; acil = null; mailSonKontrol = 0;
+    mailEkle({ kimden: 'İnsan Kaynakları', eposta: 'ik@cowealthy.com', konu: 'Hoş geldin! 👋', metin: 'Mesai 08:00\'de başlar, 17:00\'de biter. 12:00-13:00 öğle arası (Metin Usta Kebap geliyor 🥙).\nİş listesindeki görevleri yap, Claude\'u kullan, patronu kızdırma.\nVe lütfen ofiste şaplak atmayın. 🙏' }, true);
     islerAc();
   }
 
@@ -52,12 +52,13 @@ const PC = (() => {
   function postaAc(secili = 0) {
     aktif = 'posta';
     const m = mailler[secili];
-    const ic = pencere('📧 Posta', `<div class="posta"><div class="pListe">${mailler.map((x, i) => `<button data-m="${i}" class="${i === secili ? 'secili' : ''} ${x.okundu ? '' : 'yeni'}"><b>${kacis(x.kimden)}</b><span>${kacis(x.konu)}</span></button>`).join('')}</div><div class="pOku"></div></div>`, 'postaP');
+    const ic = pencere('📧 Posta', `<div class="postaUst"><span>📮 <span class="eposta">${kacis(cb.benimEposta?.() || '')}</span></span><button class="yeniMail">✉️ Yeni e-posta</button></div><div class="posta"><div class="pListe">${mailler.map((x, i) => `<button data-m="${i}" class="${i === secili ? 'secili' : ''} ${x.okundu ? '' : 'yeni'}"><b>${kacis(x.kimden)}</b><span>${kacis(x.konu)}</span></button>`).join('')}</div><div class="pOku"></div></div>`, 'postaP');
     ic.querySelectorAll('[data-m]').forEach(b => { b.onclick = () => postaAc(+b.dataset.m); });
+    ic.querySelector('.yeniMail').onclick = () => mailYaz();
     if (m) {
       m.okundu = true; rozetCiz();
       const o = ic.querySelector('.pOku');
-      o.innerHTML = `<div class="pUst"><b>${kacis(m.konu)}</b><small>Kimden: ${kacis(m.kimden)}</small></div><div class="pMetin">${kacis(m.metin).replace(/\n/g, '<br>')}</div>`;
+      o.innerHTML = `<div class="pUst"><b>${kacis(m.konu)}</b><small>Kimden: ${kacis(m.kimden)}${m.eposta ? ` &lt;<span class="eposta">${kacis(m.eposta)}</span>&gt;` : ''}${m.dk != null ? ` · ${dkYazi(m.dk)}` : ''}</small></div><div class="pMetin">${kacis(m.metin).replace(/\n/g, '<br>')}</div>`;
       if (m.toplanti) {
         const d = document.createElement('div'); d.className = 'pToplanti';
         const T = toplanti;
@@ -74,8 +75,9 @@ const PC = (() => {
   // motor → oyun → PC
   function toplantiDavet(basDk, sonDk) {
     toplanti = { durum: 'davet', basDk, sonDk };
-    mailEkle({ kimden: 'Patron', konu: `📹 Online toplantı: bugün ${dkYazi(basDk)}`, toplanti: true,
-      metin: `Merhaba ekip,\nBugün saat ${dkYazi(basDk)} - ${dkYazi(sonDk)} arası ONLINE toplantı yapacağız. Gündem: çeyrek hedefleri ve verimlilik.\nSaati gelince bu e-postadaki "Toplantıya katıl" düğmesine basın.\nKatılan herkese prim var (+150 ₺). Katılmayanın maaşından keserim (−200 ₺)!\nToplantı bitene kadar kimse masasından kalkmasın.\n\nPatron` });
+    const P = cb.patron?.() || { ad: 'Patron', eposta: '' };
+    mailEkle({ kimden: P.ad, eposta: P.eposta, konu: `📹 Online toplantı: bugün ${dkYazi(basDk)}`, toplanti: true,
+      metin: `Merhaba ekip,\nBugün saat ${dkYazi(basDk)} - ${dkYazi(sonDk)} arası ONLINE toplantı yapacağız. Gündem: çeyrek hedefleri ve verimlilik.\nSaati gelince bu e-postadaki "Toplantıya katıl" düğmesine basın.\nKatılan herkese prim var (+150 ₺). Katılmayanın maaşından keserim (−200 ₺)!\nToplantı bitene kadar kimse masasından kalkmasın.\n\n${P.ad}` });
   }
   function toplantiBasladi() { toplanti.durum = 'acik'; if (aktif === 'posta') postaAc(mailler.findIndex(m => m.toplanti)); }
   function toplantiKatildi() { toplanti.durum = 'katildi'; toplantiAc(); }
@@ -85,12 +87,62 @@ const PC = (() => {
   function toplantiAc() {
     aktif = 'toplanti';
     const kisiler = cb.toplantiKisiler?.() || [];
-    const ic = pencere('📹 Online Toplantı · Çeyrek hedefleri', `<div class="toplanti"><div class="tGrid"><div class="tKutu patronK"><span class="tYuz">👔</span><b>Patron</b><i class="konusuyor">🔊</i></div>${kisiler.map(k => `<div class="tKutu ${k.ben ? 'benK' : ''}">${k.resim ? `<img src="${k.resim}" alt="">` : '<span class="tYuz">🙂</span>'}<b>${kacis(k.ad)}${k.ben ? ' (sen)' : ''}</b></div>`).join('')}</div><div class="tAltyazi">…</div><div class="tAlt">🎤 Sessiz · 📷 Kapalı · ✅ Toplantıdasın, masandan kalkma!</div></div>`, 'toplantiP');
+    const ic = pencere('📹 Online Toplantı · Çeyrek hedefleri', `<div class="toplanti"><div class="tGrid"><div class="tKutu patronK"><span class="tYuz">👔</span><b>${kacis(cb.patron?.().ad || 'Patron')}</b><i class="konusuyor">🔊</i></div>${kisiler.map(k => `<div class="tKutu ${k.ben ? 'benK' : ''}">${k.resim ? `<img src="${k.resim}" alt="">` : '<span class="tYuz">🙂</span>'}<b>${kacis(k.ad)}${k.ben ? ' (sen)' : ''}</b></div>`).join('')}</div><div class="tAltyazi">…</div><div class="tAlt">🎤 Sessiz · 📷 Kapalı · ✅ Toplantıdasın, masandan kalkma!</div></div>`, 'toplantiP');
     const a = ic.querySelector('.tAltyazi'); let i = Math.floor(Math.random() * PATRON_SOZ.length);
-    const yaz = () => { a.textContent = 'Patron: "' + PATRON_SOZ[i++ % PATRON_SOZ.length] + '"'; };
+    const yaz = () => { a.textContent = (cb.patron?.().ad || 'Patron') + ': "' + PATRON_SOZ[i++ % PATRON_SOZ.length] + '"'; };
     yaz(); const z = setInterval(() => { if (!a.isConnected) return clearInterval(z); yaz(); }, 3200);
   }
+  // ---------- E-posta yazma ----------
+  const MAIL_KONULAR = ['Haftalık rapor', 'Toplantı notları', 'Sütölçer teklifi', 'Fatura onayı', 'İzin talebi', 'Proje planı', 'Müşteri listesi', 'Bakım takvimi', 'Fan siparişi', 'Küpe stok durumu', 'Bütçe özeti', 'Kebap siparişi'];
+  const sade = s => String(s || '').toLocaleLowerCase('tr').replace(/[^a-zçğıöşü0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+  function mailYaz(gorev) {
+    aktif = 'yaz';
+    const kisiler = cb.mailKisileri?.() || [];
+    let secili = null;
+    const ic = pencere('✉️ Yeni e-posta', `
+      ${gorev ? `<div class="mailGorev">📌 Görev: <b>${kacis(gorev.kimeAd)}</b> kişisine konusu <b>"${kacis(gorev.konu)}"</b> olan bir e-posta gönder (⏰ en geç ${dkYazi(gorev.sonDk)}) · +${gorev.odul} ₺</div>` : ''}
+      <div class="mailForm">
+        <div class="mSatir"><span>Kimden:</span><span class="eposta">${kacis(cb.benimEposta?.() || '')}</span></div>
+        <div class="mSatir"><span>Kime:</span><div class="kimeListe">${kisiler.map((k, i) => `<button data-k="${i}">${k.patron ? '👔 ' : ''}${kacis(k.ad)}<small class="eposta">${kacis(k.eposta)}</small></button>`).join('') || '<small>Gönderilecek kimse yok.</small>'}</div></div>
+        <div class="mSatir"><span>Konu:</span><input class="mKonu" maxlength="60" autocomplete="off" placeholder="Konu"></div>
+        <textarea class="mMetin" rows="4" maxlength="400" placeholder="Mesajını yaz…"></textarea>
+        <div class="mAlt"><button class="mIptal">↩ Posta</button><button class="mGonder onay">📤 Gönder</button></div>
+      </div>`, 'postaP yazP');
+    ic.querySelectorAll('[data-k]').forEach(b => { b.onclick = () => { secili = kisiler[+b.dataset.k]; ic.querySelectorAll('[data-k]').forEach(x => x.classList.toggle('secili', x === b)); Ses.tik(); }; });
+    ic.querySelector('.mIptal').onclick = () => postaAc();
+    ic.querySelector('.mGonder').onclick = () => {
+      const konu = ic.querySelector('.mKonu').value.trim(), metin = ic.querySelector('.mMetin').value;
+      if (!secili) { bildir('✋ Önce kime gideceğini seç.'); Ses.hata(); return; }
+      if (!konu) { bildir('✋ Konu yazmadın.'); Ses.hata(); ic.querySelector('.mKonu').focus(); return; }
+      cb.mailGonder?.(secili.no, konu, metin);
+      Ses.bildirim(); bildir(`📤 Gönderildi: ${secili.ad} — "${konu}"`, 'iyi');
+      // e-posta görevi tuttu mu? (doğru kişi + konuda istenen ifade + saatinde)
+      const simdi = cb.saatDk?.() ?? 0;
+      const i = isler.findIndex(g => g && g.mail && g.kime === secili.no && sade(konu).includes(sade(g.konu)) && simdi <= g.sonDk);
+      if (i >= 0) isBitti(i); else setTimeout(() => postaAc(), 500);
+    };
+    setTimeout(() => ic.querySelector('.mKonu')?.focus(), 50);
+  }
+  // E-posta görevi: listeden seçilen birine, belli saate kadar, belli konuda e-posta
+  function mailIsYap() {
+    const kisiler = cb.mailKisileri?.() || [];
+    if (!kisiler.length || !cb.saatDk) return null;
+    const k = kisiler[Math.floor(Math.random() * kisiler.length)], simdi = cb.saatDk();
+    const sonDk = Math.min(16 * 60 + 55, Math.ceil((simdi + 60 + rnd(0, 60)) / 5) * 5);
+    if (sonDk <= simdi + 20) return null;
+    const konu = MAIL_KONULAR[Math.floor(Math.random() * MAIL_KONULAR.length)];
+    return { mail: true, em: '📧', kime: k.no, kimeAd: k.ad, konu, sonDk, odul: rnd(70, 95) + (k.patron ? 20 : 0), ad: `${k.ad} için "${konu}" e-postası` };
+  }
+  let mailSonKontrol = 0;
+  function mailGorevKontrol() {   // süresi geçen e-posta görevi yenisiyle değişir
+    if (!cb.saatDk || performance.now() - mailSonKontrol < 1000) return; mailSonKontrol = performance.now();
+    const simdi = cb.saatDk(); let degisti = false;
+    isler.forEach((g, i) => { if (g && g.mail && simdi > g.sonDk) { bildir(`⌛ "${g.konu}" e-postasının süresi geçti.`); isler[i] = null; isler[i] = yeniIs(); degisti = true; } });
+    if (degisti && aktif === null) islerAc();
+  }
   function yeniIs() {
+    // aynı anda en fazla 2 e-posta görevi
+    if (isler.filter(g => g && g.mail).length < 2 && Math.random() < 0.3) { const m = mailIsYap(); if (m) return m; }
     const havuz = GOREVLER[rol].filter(g => !isler.some(i => i && i.ad === g.ad));
     const g = havuz[Math.floor(Math.random() * havuz.length)] || GOREVLER[rol][0];
     return { ...g, odul: g.odul + rnd(-10, 15) };
@@ -123,7 +175,7 @@ const PC = (() => {
     const ic = pencere('📋 İş Listesi', `
       <div class="isListe">
         ${acil ? `<button class="isSatir acilSatir" data-acil="1"><span class="isEm">🚨</span><span class="isAd"><b>ACİL:</b> ${acil.is.ad} <small class="acilSayac"></small></span><b>+${acil.odul} ₺</b></button>` : ''}
-        ${isler.map((g, i) => `<button class="isSatir" data-i="${i}"><span class="isEm">${g.em}</span><span class="isAd">${g.ad}</span><b>+${g.odul} ₺</b></button>`).join('')}
+        ${isler.map((g, i) => `<button class="isSatir" data-i="${i}"><span class="isEm">${g.em}</span><span class="isAd">${g.ad}${g.mail ? ` <small class="sonSaat">⏰ en geç ${dkYazi(g.sonDk)}</small>` : ''}</span><b>+${g.odul} ₺</b></button>`).join('')}
         <button class="isSatir claudeIs" data-c="1"><span class="isEm claudeLogo">✻</span><span class="isAd">${cg ? (claude.hazir ? `Claude'un yazdığı ${kacis(cg)} hazır: gönder!` : claude.yaziyor ? `Claude ${kacis(cg)} yazıyor…` : `Claude'a ${kacis(cg)} yazdır`) : `Claude'a ${kacis(claudeIsSec())} yazdır`}</span><b>+${CLAUDE_ODUL} ₺</b></button>
       </div>
       <p class="pIpucu">💡 Claude yazarken biraz boşta kalırsın… Ama koltuğun boş kalırsa patron görür!</p>`, 'islerP');
@@ -168,6 +220,7 @@ const PC = (() => {
   }
   function isBasla(i) {
     const g = isler[i];
+    if (g.mail) return mailYaz(g);
     aktif = g;
     const ic = pencere(`${g.em} ${g.ad}`, '<div class="mini"></div>', 'isP');
     g.kur(ic.querySelector('.mini'), () => isBitti(i));
@@ -221,6 +274,7 @@ const PC = (() => {
   let birikim = 0, sesSay = 0;
   function kare(dt) {
     if (acil) acilSayacCiz();
+    mailGorevKontrol();
     if (!claude.yaziyor) return;
     birikim += dt * 26;   // saniyede ~26 harf
     let n = Math.floor(birikim); if (!n) return; birikim -= n;
@@ -287,7 +341,7 @@ const PC = (() => {
   }
 
   return {
-    acilIs, acilBitti, toplantiDavet, toplantiBasladi, toplantiKatildi, toplantiDustu, toplantiBitti, get toplantida() { return toplanti.durum === 'katildi'; },
+    mailAl: m => mailEkle(m), acilIs, acilBitti, toplantiDavet, toplantiBasladi, toplantiKatildi, toplantiDustu, toplantiBitti, get toplantida() { return toplanti.durum === 'katildi'; },
     mola, kur, kare, paraGoster, saatCiz, bildir, ROLLER,
     get claudeYaziyor() { return claude.yaziyor; },
     aktiflikFn(f) { aktifMi = f; },

@@ -206,6 +206,24 @@ console.log('11) Kahve, patronun odadan çıkması, acil iş');
   kontrol(M3.o[n2].para - p2 <= -Motor.ACIL_CEZA, `yetiştirilemeyen acil işte −${Motor.ACIL_CEZA} ₺`);
 }
 
+console.log('12) E-posta');
+{
+  gelen.length = 0; Object.keys(ozel).forEach(k => delete ozel[k]);
+  Motor.baslat(oy, { sure: 300, huy: 'normal', patronAd: 'Hasan Bey' }, cikis);
+  const M4 = Motor.M; M4.t = 5; M4.cikislar = []; M4.aciller = [];
+  gonder('a', { tip: 'mail', kime: 1, konu: 'Haftalık rapor', metin: 'Ekte rapor var.' });
+  kontrol((ozel.b || []).some(m => m.tip === 'mailGeldi' && m.kimden === 0 && m.konu === 'Haftalık rapor'), 'Ali\'nin e-postası Veli\'ye ulaştı');
+  kontrol(!(ozel.c || []).some(m => m.tip === 'mailGeldi'), 'Can\'a gitmedi');
+  gonder('a', { tip: 'mail', kime: 1, konu: 'spam', metin: '' });
+  kontrol((ozel.a || []).some(m => m.tip === 'olmaz'), 'arka arkaya hızlı e-posta reddedildi');
+  for (let i = 0; i < 20; i++) Motor.kare(0.1);
+  gonder('c', { tip: 'mail', kime: 'patron', konu: 'İzin talebi', metin: 'Yarın izin alabilir miyim?' });
+  for (let i = 0; i < 80; i++) Motor.kare(0.1);
+  kontrol((ozel.c || []).some(m => m.tip === 'mailGeldi' && m.kimden === 'patron' && m.konu === 'Re: İzin talebi'), 'patron Can\'a cevap yazdı');
+  gonder('b', { tip: 'mail', kime: 1, konu: 'kendime', metin: '' });
+  kontrol(!(ozel.b || []).some(m => m.tip === 'mailGeldi' && m.kimden === 1), 'kendine e-posta gitmiyor');
+}
+
 Motor.durdur();
 console.log(hata ? `\n${hata} HATA` : '\nHepsi tamam ✔');
 process.exit(hata ? 1 : 0);

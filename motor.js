@@ -38,7 +38,7 @@ const Motor = (() => {
       o: oyuncular.map((o, no) => {
         const k = OF.KOLTUKLAR[o.koltuk];
         return { no, id: o.id, x: k.x, z: k.z, yaw: k.yaw, a: 0, sonCal: 0, para: 0, suphe: 0, uyari: 0, cikti: false,
-          azar: false, dokunulmazT: -99, saplakBekleT: -99, sonGorev: -99, kahveBitis: -99, kahveHazir: -99,
+          azar: false, dokunulmazT: -99, saplakBekleT: -99, sonGorev: -99, kahveBitis: -99, kahveHazir: -99, sonMail: -99,
           ist: { saplak: 0, yedi: 0, yakalandi: 0, azar: 0, uyari: 0, gorev: 0, gorevPara: 0, dogruTahmin: 0, cakmadi: 0, toplanti: 0, kahve: 0, acil: 0 } };
       }),
       patron: { x: P.koltuk.x, z: P.koltuk.z, yaw: P.sirtYaw, durum: 'oturuyor', sure: rnd(...huy.otur) + 4, yol: [], hedef: null, mod: null, soz: 0, azarNo: null },
@@ -47,6 +47,7 @@ const Motor = (() => {
       sonYay: 0, sonOzel: 0,
       toplanti: toplantiPlanla(ayar.sure),
     };
+    M.cevaplar = [];   // patronun otomatik e-posta cevapları { t, no, konu }
     M.cikislar = cikisPlanla(ayar.sure);   // patronun odadan çıkacağı anlar (oyun saniyesi)
     M.aciller = acilPlanla(ayar.sure, oyuncular.length);
     herkese({ tip: 'basla', oyuncular: M.oyuncular, ayar, t: M.t });
@@ -109,6 +110,14 @@ const Motor = (() => {
       if (sonuc.length > en.length) en = sonuc;
     }
     return en.sort((a, b) => a.t - b.t);
+  }
+  const PATRON_CEVAP = ['Tamam, aldım. Teşekkürler.', 'Gördüm. Bunu bugün bitirelim.', 'Güzel olmuş, devam.', 'Bunu toplantıda konuşalım.', 'Neden bu kadar geç geldi?!', 'Tamam. Şimdi işinin başına dön.', 'Okudum. Biraz daha detay lazım.', 'Harika! Böyle devam et.'];
+  function cevapKare() {
+    M.cevaplar = M.cevaplar.filter(c => {
+      if (M.t < c.t) return true;
+      kisiye(c.no, { tip: 'mailGeldi', kimden: 'patron', konu: 'Re: ' + c.konu, metin: PATRON_CEVAP[Math.floor(Math.random() * PATRON_CEVAP.length)], dk: Math.floor(OF.saatDk(M.t, M.sure)) });
+      return false;
+    });
   }
   function acilKare() {
     M.aciller.forEach(A => {
@@ -200,6 +209,15 @@ const Motor = (() => {
         break;
       }
       case 'sapla': saplak(no, m.h | 0); break;
+      case 'mail': {   // oyuncudan oyuncuya / patrona e-posta (oda sahibi iletir)
+        if (M.t - o.sonMail < 1.5) return kisiye(no, { tip: 'olmaz', neden: 'Biraz yavaş, e-posta kutusu doldu!' });
+        const konu = String(m.konu || '').replace(/[<>]/g, '').trim().slice(0, 60) || '(konusuz)', metin = String(m.metin || '').replace(/[<>]/g, '').slice(0, 400);
+        const dk = Math.floor(OF.saatDk(Math.max(0, M.t), M.sure));
+        o.sonMail = M.t; o.sonCal = M.t;
+        if (m.kime === 'patron') M.cevaplar.push({ t: M.t + 3 + Math.random() * 4, no, konu });
+        else { const h = M.o[m.kime | 0]; if (!h || h.cikti || m.kime === no) return; kisiye(h.no, { tip: 'mailGeldi', kimden: no, konu, metin, dk }); }
+        break;
+      }
       case 'kahve': {
         if (M.t < 0 || oturuyor(o) || o.azar) return;
         if (Math.hypot(o.x - OF.KAHVE.x, o.z - OF.KAHVE.z) > OF.KAHVE.menzil + 0.6) return kisiye(no, { tip: 'olmaz', neden: 'Kahve makinesinin önüne gitmen lazım.' });
@@ -417,7 +435,7 @@ const Motor = (() => {
   // ---------- Ana döngü ----------
   function kare(dt) {
     M.t += dt;
-    if (M.t >= 0) { patronKare(dt); supheKare(dt); toplantiKare(); acilKare(); }
+    if (M.t >= 0) { patronKare(dt); supheKare(dt); toplantiKare(); acilKare(); cevapKare(); }
     M.tahminler.forEach((T, h) => { if (M.t >= T.bitis) tahminBitir(h, null); });
     if (M.t - M.sonYay >= 0.1) {
       M.sonYay = M.t;
