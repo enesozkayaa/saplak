@@ -5,7 +5,7 @@
 // =============================================================
 
 const Oyun = (() => {
-  const SURUM = 13;   // sw.js ONBELLEK numarasıyla aynı tut
+  const SURUM = 14;   // sw.js ONBELLEK numarasıyla aynı tut
   const $ = id => document.getElementById(id);
   const OF = Ofis, K = Karakter;
   const dokun = matchMedia('(pointer: coarse)').matches;

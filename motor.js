@@ -54,10 +54,15 @@ const Motor = (() => {
       } else sayac = setInterval(adimAt, 50);
     } catch (e) { sayac = setInterval(adimAt, 50); }
   }
-  // Patron günde bir kez online toplantı ayarlar: sabah e-posta gelir, öğleden sonra toplantı olur (yarım saat = 30 oyun dakikası)
+  // Patron günde bir kez online toplantı ayarlar (yarım saat = 30 oyun dakikası).
+  // Saat her oyunda farklı (ezberlenmesin): 09:30-16:25 arası 5 dakikalık herhangi bir an, öğle arasıyla çakışmaz.
+  // Davet e-postası mesai başından toplantıdan en az 45 dk öncesine kadar herhangi bir anda gelir; saati sadece e-postadan öğrenirsin.
   function toplantiPlanla(sure) {
-    const mailDk = 9 * 60 + 30 + Math.floor(Math.random() * 7) * 15;   // 09:30 - 11:00
-    const basDk = 14 * 60 + Math.floor(Math.random() * 7) * 15;        // 14:00 - 15:30
+    const sec5 = (a, b) => a + Math.floor(Math.random() * (Math.floor((b - a) / 5) + 1)) * 5;
+    const adaylar = [];
+    for (let d = 9 * 60 + 30; d <= 16 * 60 + 25; d += 5) if (d + 30 <= OF.MESAI.molaBas || d >= OF.MESAI.molaSon) adaylar.push(d);
+    const basDk = adaylar[Math.floor(Math.random() * adaylar.length)];
+    const mailDk = sec5(8 * 60 + 10, Math.max(8 * 60 + 10, basDk - 45));
     const sonDk = basDk + 30;
     return { mailDk, basDk, sonDk, mailT: OF.dkdenT(mailDk, sure), basT: OF.dkdenT(basDk, sure), sonT: OF.dkdenT(sonDk, sure), durum: 'plan', katilan: new Set() };
   }

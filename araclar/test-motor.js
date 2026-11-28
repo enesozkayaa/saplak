@@ -18,6 +18,8 @@ const oy = [
 Motor.baslat(oy, { sure: 300, huy: 'sinirli' }, cikis);
 Motor.durdur.toString();   // zamanlayıcıyı elle süreceğiz
 const M = Motor.M;
+// 1-7. bölümlerde toplantı araya girmesin (toplantıda patron masasından kalkmaz); toplantı 10. bölümde ayrıca test ediliyor
+Object.assign(M.toplanti, { mailT: 1e9, basT: 1e9, sonT: 1e9 });
 const k = n => O.KOLTUKLAR[oy[n].koltuk];
 const gonder = (id, m) => Motor.girdi(id, m);
 const adim = (sn, her) => { for (let t = 0; t < sn; t += 0.1) { her && her(); Motor.kare(0.1); } };
@@ -37,7 +39,7 @@ kontrol(M.o[0].para === 80, '2.5 sn dolmadan ikinci görev reddedildi');
 console.log('3) Ayakta dolaşana şüphe → patron gelir → uyarı');
 const durumlar = new Set();
 let uyari = false;
-adim(60, () => {
+adim(110, () => {   // patron rastgele davrandığı için uyarıya ulaşması bazen 60 sn'yi geçiyor
   gonder('a', { tip: 'ben', x: k(0).x, z: k(0).z, yaw: k(0).yaw, a: 0, c: 1 });
   gonder('b', { tip: 'ben', x: 6.5, z: 3.5, yaw: 0, a: 2 });   // ayakta, odanın ortasında
   gonder('c', { tip: 'ben', x: k(2).x, z: k(2).z, yaw: k(2).yaw, a: 0, c: 1 });
@@ -115,10 +117,21 @@ console.log('9) Yol bulma: masanın dibindeki rastgele hedefler (patron masanın
 
 console.log('10) Günlük online toplantı');
 {
+  // 500 oyunda toplantı saatleri: çok çeşitli, öğle arasıyla çakışmıyor, e-posta en az 45 dk önce
+  const saatler = new Set(); let kotuPlan = 0;
+  for (let i = 0; i < 500; i++) {
+    Motor.baslat(oy, { sure: 300, huy: 'normal' }, { herkese() {}, kisiye() {} });
+    const P = Motor.M.toplanti; saatler.add(P.basDk);
+    const molaCakisir = P.basDk < 13 * 60 && P.sonDk > 12 * 60;
+    if (molaCakisir || P.basDk - P.mailDk < 45 || P.mailDk < 8 * 60 || P.sonDk > 17 * 60 || P.basDk % 5) kotuPlan++;
+  }
+  const sa = d => `${String(Math.floor(d / 60)).padStart(2, '0')}:${String(d % 60).padStart(2, '0')}`;
+  kontrol(kotuPlan === 0, '500 planın hepsi kurallara uygun (öğle arası yok, e-posta ≥45 dk önce)');
+  kontrol(saatler.size >= 50, `${saatler.size} farklı toplantı saati çıktı (örn. ${[...saatler].slice(0, 5).map(sa).join(', ')})`);
   gelen.length = 0; Object.keys(ozel).forEach(k => delete ozel[k]);
   Motor.baslat(oy, { sure: 300, huy: 'normal' }, cikis);
   const M2 = Motor.M, T = M2.toplanti;
-  kontrol(T.mailT < T.basT && T.basT < T.sonT && T.basDk >= 14 * 60 && T.mailDk <= 11 * 60, `plan: e-posta ${T.mailDk}, toplantı ${T.basDk}-${T.sonDk} (dk)`);
+  kontrol(T.mailT < T.basT && T.basT < T.sonT, `plan: e-posta ${sa(T.mailDk)}, toplantı ${sa(T.basDk)}-${sa(T.sonDk)}`);
   const otur = n => gonder(oy[n].id, { tip: 'ben', x: k(n).x, z: k(n).z, yaw: k(n).yaw, a: 0, c: 1 });
   M2.t = T.mailT - 0.05; Motor.kare(0.1);
   kontrol(gelen.some(m => m.tip === 'toplantiMail' && m.basDk === T.basDk), 'davet e-postası geldi');
