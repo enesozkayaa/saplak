@@ -19,6 +19,8 @@ const Ofis = (() => {
   // (sandalye kalkınca 0.35 geri itilir; kalkan kişi sandalyenin hemen arkasında, içinde değil)
   const kalkYeri = k => ({ x: k.x, z: k.z + Math.sign(k.z) * 0.95 });
   const SANDALYE_R = 0.26;   // sandalyenin çarpışma yarıçapı
+  // Mutfaktaki kahve makinesinin önü (burada E ile kahve içilir)
+  const KAHVE = { x: 7.2, z: -4.95, menzil: 1.1 };
 
   // Patron: masası batı duvarında; koltuğunda bize (masaya) sırtı dönük oturur.
   const PATRON = {
@@ -155,6 +157,6 @@ const Ofis = (() => {
 
   const aciFark =(a, b) => { let d = b - a; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return d; };
 
-  return { MESAI, saatDk, dkdenT, molaMi, ODA, MASA, KOLTUKLAR, kalkYeri, SANDALYE_R, PATRON, KUTULAR, GOVDE_R, it, yol, devriye, gorunur, gorur, arkasinda, SAPLAK_MENZIL, aciFark, DUGUMLER };
+  return { MESAI, saatDk, dkdenT, molaMi, ODA, MASA, KOLTUKLAR, kalkYeri, SANDALYE_R, KAHVE, PATRON, KUTULAR, GOVDE_R, it, yol, devriye, gorunur, gorur, arkasinda, SAPLAK_MENZIL, aciFark, DUGUMLER };
 })();
 if (typeof module !== 'undefined') module.exports = Ofis;

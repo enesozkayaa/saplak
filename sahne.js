@@ -42,15 +42,24 @@ const Sahne = (() => {
     renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
   }
 
+  // Işıklar: 3 kademe (az / orta / çok) — sadece görüntü, oyuna etkisi yok
+  const ISIK = { az: { h: 0.4, d: 0.45, a: 0.08, p: 0x8a8a80 }, orta: { h: 0.95, d: 1.1, a: 0.25, p: 0xfffff4 }, cok: { h: 1.35, d: 1.55, a: 0.42, p: 0xffffff } };
+  const isik = { h: null, d: null, a: null, panel: null };
   function isiklar() {
-    scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8070, 0.95));
+    isik.h = new THREE.HemisphereLight(0xffffff, 0x8a8070, 0.95); scene.add(isik.h);
     const d = new THREE.DirectionalLight(0xfff4e0, 1.1);
     d.position.set(4, 9, -6); d.castShadow = true;
     d.shadow.mapSize.set(2048, 2048);
     Object.assign(d.shadow.camera, { left: -11, right: 11, top: 9, bottom: -9, near: 1, far: 30 });
     d.shadow.bias = -0.0005;
-    scene.add(d);
-    const a = new THREE.AmbientLight(0xffffff, 0.25); scene.add(a);
+    scene.add(d); isik.d = d;
+    isik.a = new THREE.AmbientLight(0xffffff, 0.25); scene.add(isik.a);
+  }
+  function isikAyarla(seviye) {
+    const s = ISIK[seviye] || ISIK.orta;
+    if (!isik.h) return;
+    isik.h.intensity = s.h; isik.d.intensity = s.d; isik.a.intensity = s.a;
+    isik.panel?.color.setHex(s.p);
   }
 
   function oda() {
@@ -66,7 +75,7 @@ const Sahne = (() => {
     zemin.rotation.x = -Math.PI / 2; zemin.position.set((x1 + x2) / 2, 0, (z1 + z2) / 2); zemin.receiveShadow = true; scene.add(zemin);
     // Tavan + ışık panelleri
     const tavan = new THREE.Mesh(new THREE.PlaneGeometry(x2 - x1, z2 - z1), lam(0xf0f0ec)); tavan.rotation.x = Math.PI / 2; tavan.position.set(0, h, 0); scene.add(tavan);
-    const panel = new THREE.MeshBasicMaterial({ color: 0xfffff4 });
+    const panel = new THREE.MeshBasicMaterial({ color: 0xfffff4 }); isik.panel = panel;
     for (let x = -6; x <= 6; x += 4) for (let z = -3.5; z <= 3.5; z += 3.5) { const p = new THREE.Mesh(kutuG(1.2, 0.04, 0.6), panel); p.position.set(x, h - 0.02, z); scene.add(p); }
     // Duvarlar
     const duvarM = lam(0xece4d4);
@@ -120,6 +129,25 @@ const Sahne = (() => {
     [[x1 + 0.03, 2.5, -2.4, Math.PI / 2], [x2 - 0.03, 2.5, -2.4, -Math.PI / 2]].forEach(([x, y, z, ry]) => {
       const s = new THREE.Mesh(new THREE.CircleGeometry(0.38, 32), new THREE.MeshBasicMaterial({ map: saatDoku })); s.position.set(x + (ry > 0 ? 0.01 : -0.01), y, z); s.rotation.y = ry; scene.add(s);
     });
+  }
+  let ayinCerceve = null, ayinAnahtar = null;
+  function ayinElemani(resimUrl, ad, unvan) {
+    if (!ayinCerceve) return;
+    const anahtar = (resimUrl || '').length + '|' + ad + '|' + unvan; if (anahtar === ayinAnahtar) return; ayinAnahtar = anahtar;
+    const c = document.createElement('canvas'); c.width = 270; c.height = 350;
+    const g = c.getContext('2d');
+    const ciz = img => {
+      g.fillStyle = '#f8f0d8'; g.fillRect(0, 0, 270, 350);
+      g.strokeStyle = '#c8a040'; g.lineWidth = 8; g.strokeRect(6, 6, 258, 338);
+      g.fillStyle = '#8a5a10'; g.font = '900 30px Nunito, Arial'; g.textAlign = 'center'; g.fillText('⭐ AYIN ELEMANI ⭐', 135, 42, 250);
+      if (img) { g.fillStyle = '#dce6f0'; g.fillRect(45, 58, 180, 205); g.drawImage(img, 45, 58, 180, 205); }
+      else { g.font = '900 120px Nunito, Arial'; g.fillText('?', 135, 220); }
+      g.fillStyle = '#3a2a10'; g.font = '900 30px Nunito, Arial'; g.fillText(ad || '', 135, 298, 240);
+      if (unvan) { g.font = '800 20px Nunito, Arial'; g.fillStyle = '#8a5a10'; g.fillText(unvan, 135, 326, 240); }
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+      ayinCerceve.material.map?.dispose(); ayinCerceve.material.map = t; ayinCerceve.material.needsUpdate = true;
+    };
+    if (resimUrl) { const img = new Image(); img.onload = () => ciz(img); img.onerror = () => ciz(null); img.src = resimUrl; } else ciz(null);
   }
   // Çıkış kapısı (güney duvarı)
   const KAPI = { x1: 4.9, x2: 6.1, h: 2.2 };
@@ -250,8 +278,9 @@ const Sahne = (() => {
     // Büyük deri koltuk
     patronKoltuk = sandalye(0x1a1210, true); patronKoltuk.position.set(P.koltuk.x, 0, P.koltuk.z); patronKoltuk.rotation.y = P.sirtYaw; scene.add(patronKoltuk);
     // Duvarda "Ayın Elemanı" çerçevesi
-    kutu(0.04, 0.6, 0.5, 0x8a6a2a, O.ODA.x1 + 0.03, 1.75, 1.8, scene, false);
-    yaziPano('AYIN\nELEMANI\n?', O.ODA.x1 + 0.06, 1.75, 1.8, Math.PI / 2, 0.42, 0.52, '#f8f0d8', '#5a3a10');
+    // "Ayın Elemanı" çerçevesi: son oyunu kazananın resmi ve adı asılır (Sahne.ayinElemani)
+    kutu(0.04, 0.78, 0.62, 0x8a6a2a, O.ODA.x1 + 0.03, 1.75, 1.8, scene, false);
+    ayinCerceve = yaziPano('AYIN\nELEMANI\n?', O.ODA.x1 + 0.06, 1.75, 1.8, Math.PI / 2, 0.54, 0.7, '#f8f0d8', '#5a3a10');
     // Patron masasında kupa, dosya
     silindir(0.05, 0.045, 0.12, 0x222222, -7.9, m.h + 0.06, 0.8, scene, 10);
     kutu(0.3, 0.06, 0.24, 0xc83a2a, -7.8, m.h + 0.03, -0.8);
@@ -333,7 +362,7 @@ const Sahne = (() => {
   function temizle(o) { o.traverse?.(c => { if (c.material?.map) c.material.map.dispose(); }); }
 
   return {
-    kur, render, etiketYap, baloncuk, saatAyarla, yemekGoster, kapiAc, KAPI, get kapiAci() { return kapiAci; }, spriteSil, sapEfekt, sarsinti, ekranCiz, temizle, RENKLER,
+    kur, render, etiketYap, baloncuk, saatAyarla, yemekGoster, kapiAc, KAPI, isikAyarla, ayinElemani, get kapiAci() { return kapiAci; }, spriteSil, sapEfekt, sarsinti, ekranCiz, temizle, RENKLER,
     get scene() { return scene; }, get camera() { return camera; }, get renderer() { return renderer; },
     get patronKoltuk() { return patronKoltuk; }, koltukG,
   };

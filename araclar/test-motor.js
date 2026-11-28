@@ -20,6 +20,7 @@ Motor.durdur.toString();   // zamanlayıcıyı elle süreceğiz
 const M = Motor.M;
 // 1-7. bölümlerde toplantı araya girmesin (toplantıda patron masasından kalkmaz); toplantı 10. bölümde ayrıca test ediliyor
 Object.assign(M.toplanti, { mailT: 1e9, basT: 1e9, sonT: 1e9 });
+M.cikislar = []; M.aciller = [];   // patronun dışarı çıkması ve acil işler de 11. bölümde ayrıca test ediliyor
 const k = n => O.KOLTUKLAR[oy[n].koltuk];
 const gonder = (id, m) => Motor.girdi(id, m);
 const adim = (sn, her) => { for (let t = 0; t < sn; t += 0.1) { her && her(); Motor.kare(0.1); } };
@@ -131,6 +132,7 @@ console.log('10) Günlük online toplantı');
   gelen.length = 0; Object.keys(ozel).forEach(k => delete ozel[k]);
   Motor.baslat(oy, { sure: 300, huy: 'normal' }, cikis);
   const M2 = Motor.M, T = M2.toplanti;
+  M2.cikislar = []; M2.aciller = [];   // bu bölüm sadece toplantıyı ölçsün
   kontrol(T.mailT < T.basT && T.basT < T.sonT, `plan: e-posta ${sa(T.mailDk)}, toplantı ${sa(T.basDk)}-${sa(T.sonDk)}`);
   const otur = n => gonder(oy[n].id, { tip: 'ben', x: k(n).x, z: k(n).z, yaw: k(n).yaw, a: 0, c: 1 });
   M2.t = T.mailT - 0.05; Motor.kare(0.1);
@@ -152,6 +154,56 @@ console.log('10) Günlük online toplantı');
   kontrol(M2.o[0].para - para0[0] === Motor.ODUL.toplanti, `Ali +${Motor.ODUL.toplanti} ₺ prim aldı`);
   kontrol(M2.o[1].para - para0[1] === -Motor.ODUL.toplantiKacti, `kaçan Veli −${Motor.ODUL.toplantiKacti} ₺`);
   kontrol(M2.o[2].para - para0[2] === -Motor.ODUL.toplantiKacti, `katılmayan Can −${Motor.ODUL.toplantiKacti} ₺`);
+}
+
+console.log('11) Kahve, patronun odadan çıkması, acil iş');
+{
+  // plan her mesai süresinde (3/5/8 dk) sağlam mı: 2 çıkış, en az 2 acil iş, toplantı / öğle arasıyla çakışma yok
+  let eksik = 0;
+  for (const sure of [180, 300, 480]) for (let i = 0; i < 300; i++) {
+    Motor.baslat(oy, { sure, huy: 'normal' }, { herkese() {}, kisiye() {} });
+    const P = Motor.M; if (P.cikislar.length < 2 || P.aciller.length < 2) eksik++;
+  }
+  kontrol(eksik === 0, `900 planda eksik çıkış / acil iş: ${eksik}`);
+}
+{
+  gelen.length = 0; Object.keys(ozel).forEach(k => delete ozel[k]);
+  Motor.baslat(oy, { sure: 300, huy: 'normal' }, cikis);
+  const M3 = Motor.M;
+  Object.assign(M3.toplanti, { mailT: 1e9, basT: 1e9, sonT: 1e9 });
+  const otur = n => gonder(oy[n].id, { tip: 'ben', x: k(n).x, z: k(n).z, yaw: k(n).yaw, a: 0, c: 1 });
+  M3.t = 1; [0, 1, 2].forEach(otur);
+  // kahve
+  gonder('c', { tip: 'ben', x: O.KAHVE.x, z: O.KAHVE.z, yaw: 0, a: 2 }); gonder('c', { tip: 'kahve' });
+  kontrol((ozel.c || []).some(m => m.tip === 'kahveIctin'), 'kahve makinesinin önünde kahve içildi');
+  gonder('c', { tip: 'kahve' });
+  kontrol((ozel.c || []).some(m => m.tip === 'olmaz'), 'hemen ikinci kahve reddedildi');
+  otur(2); const p0 = M3.o[2].para; gonder('c', { tip: 'gorev', k: 80 });
+  kontrol(M3.o[2].para - p0 === 120, 'kahveliyken 80 ₺\'lik görev 120 ₺ verdi');
+  gonder('a', { tip: 'ben', x: 0, z: 4, yaw: 0, a: 2 }); gonder('a', { tip: 'kahve' });
+  kontrol((ozel.a || []).some(m => m.tip === 'olmaz'), 'makineden uzakta kahve içilemez');
+  otur(0);
+  // patron odadan çıkıyor
+  kontrol(M3.cikislar.length === 2, `patron günde ${M3.cikislar.length} kez dışarı çıkacak`);
+  M3.cikislar[0].t = M3.t; M3.patron.durum = 'oturuyor'; M3.patron.sure = 0.05; M3.azarSira = [];
+  const durumlar = new Set(); let enUzakZ = 0;
+  for (let i = 0; i < 900 && !(durumlar.has('disarida') && M3.patron.durum === 'oturuyor'); i++) { [0, 1, 2].forEach(otur); Motor.kare(0.1); durumlar.add(M3.patron.durum); enUzakZ = Math.max(enUzakZ, M3.patron.z); }
+  kontrol(gelen.some(m => m.tip === 'patronCikiyor'), 'patron "çıkıyorum" dedi');
+  kontrol(durumlar.has('disarida') && enUzakZ > 8, `patron koridora çıktı (z=${enUzakZ.toFixed(1)})`);
+  kontrol(gelen.some(m => m.tip === 'patronDonuyor') && durumlar.has('kapida'), 'patron kapıda bekleyip geri döndü');
+  kontrol(M3.patron.durum === 'oturuyor', 'patron masasına oturdu');
+  // acil iş
+  kontrol(M3.aciller.length >= 2, `${M3.aciller.length} acil iş planlandı`);
+  M3.aciller.forEach(A => { A.oldu = true; });
+  M3.aciller.push({ t: M3.t, oldu: false }); Motor.kare(0.1);
+  const acilNo = M3.o.findIndex(x => x.acil);
+  kontrol(acilNo >= 0 && gelen.some(m => m.tip === 'acilDuyuru' && m.no === acilNo), 'birine acil iş verildi');
+  const pA = M3.o[acilNo].para; otur(acilNo); gonder(oy[acilNo].id, { tip: 'gorev', k: 300, acil: true });
+  kontrol(M3.o[acilNo].para - pA === Motor.ACIL_ODUL, `acil iş bitince +${Motor.ACIL_ODUL} ₺`);
+  M3.aciller.push({ t: M3.t, oldu: false }); Motor.kare(0.1);
+  const n2 = M3.o.findIndex(x => x.acil), p2 = M3.o[n2].para;
+  for (let i = 0; i < (Motor.ACIL_SURE + 2) * 10; i++) { [0, 1, 2].forEach(otur); Motor.kare(0.1); }
+  kontrol(M3.o[n2].para - p2 <= -Motor.ACIL_CEZA, `yetiştirilemeyen acil işte −${Motor.ACIL_CEZA} ₺`);
 }
 
 Motor.durdur();

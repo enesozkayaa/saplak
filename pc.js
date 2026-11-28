@@ -39,7 +39,7 @@ const PC = (() => {
     claude.yaziyor = false; claude.gorev = null; claude.hazir = null; claude.mesajlar = [];
     aktif = null; para = 0;
     paraGoster(0);
-    mailler = []; toplanti = { durum: 'yok' };
+    mailler = []; toplanti = { durum: 'yok' }; acil = null;
     mailEkle({ kimden: 'İnsan Kaynakları', konu: 'Hoş geldin! 👋', metin: 'Mesai 08:00\'de başlar, 17:00\'de biter. 12:00-13:00 öğle arası (Metin Usta Kebap geliyor 🥙).\nİş listesindeki görevleri yap, Claude\'u kullan, patronu kızdırma.\nVe lütfen ofiste şaplak atmayın. 🙏' }, true);
     islerAc();
   }
@@ -122,12 +122,40 @@ const PC = (() => {
     const cg = claude.gorev;
     const ic = pencere('📋 İş Listesi', `
       <div class="isListe">
+        ${acil ? `<button class="isSatir acilSatir" data-acil="1"><span class="isEm">🚨</span><span class="isAd"><b>ACİL:</b> ${acil.is.ad} <small class="acilSayac"></small></span><b>+${acil.odul} ₺</b></button>` : ''}
         ${isler.map((g, i) => `<button class="isSatir" data-i="${i}"><span class="isEm">${g.em}</span><span class="isAd">${g.ad}</span><b>+${g.odul} ₺</b></button>`).join('')}
         <button class="isSatir claudeIs" data-c="1"><span class="isEm claudeLogo">✻</span><span class="isAd">${cg ? (claude.hazir ? `Claude'un yazdığı ${kacis(cg)} hazır: gönder!` : claude.yaziyor ? `Claude ${kacis(cg)} yazıyor…` : `Claude'a ${kacis(cg)} yazdır`) : `Claude'a ${kacis(claudeIsSec())} yazdır`}</span><b>+${CLAUDE_ODUL} ₺</b></button>
       </div>
       <p class="pIpucu">💡 Claude yazarken biraz boşta kalırsın… Ama koltuğun boş kalırsa patron görür!</p>`, 'islerP');
     ic.querySelectorAll('[data-i]').forEach(b => { b.onclick = () => isBasla(+b.dataset.i); });
     ic.querySelector('[data-c]').onclick = () => claudeAc();
+    const a = ic.querySelector('[data-acil]'); if (a) a.onclick = acilBasla;
+    acilSayacCiz();
+  }
+  // ---------- Patronun acil işi ----------
+  let acil = null;   // { is, odul, bitis (performance.now ms) }
+  function acilIs(sure, odul) {
+    const l = GOREVLER[rol];
+    acil = { is: l[Math.floor(Math.random() * l.length)], odul, bitis: performance.now() + sure * 1000 };
+    bildir(`🚨 Patrondan ACİL iş: ${acil.is.ad} (${sure} sn)`);
+    if (aktif === null || aktif === 'posta') islerAc();
+  }
+  function acilBasla() {
+    if (!acil) return;
+    aktif = 'acil';
+    const ic = pencere(`🚨 ACİL: ${acil.is.em} ${acil.is.ad}`, '<div class="acilUst"><span class="acilSayac"></span></div><div class="mini"></div>', 'isP acilP');
+    acil.is.kur(ic.querySelector('.mini'), () => { if (!acil) return; cb.gorevBitti?.(acil.odul, 'ACİL: ' + acil.is.ad, true); bildir('📤 Acil iş patrona gönderildi!', 'iyi'); setTimeout(islerAc, 700); });
+    acilSayacCiz();
+  }
+  function acilBitti(ok) {
+    acil = null;
+    if (ok) Ses.para(); else bildir('⌛ Acil işin süresi doldu!');
+    if (aktif === 'acil' || aktif === null) islerAc();
+  }
+  function acilSayacCiz() {
+    if (!kok) return;
+    const k = acil ? Math.max(0, Math.ceil((acil.bitis - performance.now()) / 1000)) : 0;
+    kok.querySelectorAll('.acilSayac').forEach(e => { e.textContent = acil ? `⏱ ${k} sn` : ''; e.classList.toggle('az', k <= 10); });
   }
   function claudeIsSec() { if (!claude.siradaki) { const l = CLAUDE_ISLER[rol]; claude.siradaki = l[Math.floor(Math.random() * l.length)]; } return claude.siradaki; }
   function isBitti(i) {
@@ -192,6 +220,7 @@ const PC = (() => {
   // Her kare çağrılır: Claude harf harf yazar
   let birikim = 0, sesSay = 0;
   function kare(dt) {
+    if (acil) acilSayacCiz();
     if (!claude.yaziyor) return;
     birikim += dt * 26;   // saniyede ~26 harf
     let n = Math.floor(birikim); if (!n) return; birikim -= n;
@@ -258,7 +287,7 @@ const PC = (() => {
   }
 
   return {
-    toplantiDavet, toplantiBasladi, toplantiKatildi, toplantiDustu, toplantiBitti, get toplantida() { return toplanti.durum === 'katildi'; },
+    acilIs, acilBitti, toplantiDavet, toplantiBasladi, toplantiKatildi, toplantiDustu, toplantiBitti, get toplantida() { return toplanti.durum === 'katildi'; },
     mola, kur, kare, paraGoster, saatCiz, bildir, ROLLER,
     get claudeYaziyor() { return claude.yaziyor; },
     aktiflikFn(f) { aktifMi = f; },

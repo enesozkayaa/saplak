@@ -49,6 +49,18 @@ label { font-weight: 800; font-size: 14px; }
 .karakterSec button.secili { border-color: #f0a818; background: #fff4c8; box-shadow: 0 0 0 2px #ffd84a; }
 .karakterSec button.dolu { opacity: .45; }
 .karakterSec button .sahip { position: absolute; top: 4px; left: 4px; right: 4px; background: #000a; color: #fff; border-radius: 6px; font-size: 10px; padding: 1px 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.giyin { display: grid; grid-template-columns: 110px 1fr; gap: 10px; align-items: start; background: #f4f7fb; border: 2px solid #c8d4e4; border-radius: 12px; padding: 8px; }
+#giyOnizleme { width: 110px; aspect-ratio: 4/5; object-fit: cover; border-radius: 10px; background: #d8e4f0; }
+.giySatirlar { display: grid; gap: 6px; }
+.giySatir { display: grid; grid-template-columns: 70px 1fr; align-items: center; gap: 6px; }
+.giySatir > span { font-weight: 900; font-size: 13px; }
+.renkler, .secenekler { display: flex; flex-wrap: wrap; gap: 5px; }
+.renkler button { width: 28px; height: 28px; padding: 0; border-radius: 50%; background: var(--r); border: 3px solid #fff; box-shadow: 0 0 0 1px #9aaabf; }
+.renkler button.kendi { background: conic-gradient(#e84a3a, #f0c030, #40b060, #3a7ae8, #a050e0, #e84a3a); font-size: 10px; }
+.renkler button.secili { box-shadow: 0 0 0 3px #f0a818; transform: scale(1.12); }
+.secenekler button { padding: 4px 8px; font-size: 12px; background: #fff; border: 2px solid #c8d4e4; box-shadow: none; }
+.secenekler button.secili { border-color: #f0a818; background: #fff4c8; }
+@media (max-width: 640px) { .giyin { grid-template-columns: 80px 1fr; } #giyOnizleme { width: 80px; } .giySatir { grid-template-columns: 1fr; } }
 .ikiSutun { display: grid; grid-template-columns: 1.4fr 1fr; gap: 12px; }
 .koltukSec { position: relative; height: 150px; background: #6a7486; border-radius: 12px; overflow: hidden; }
 .koltukSec .kMasa { position: absolute; left: 30%; right: 6%; top: 38%; bottom: 38%; background: #b07a4a; border-radius: 6px; box-shadow: inset 0 0 0 3px #8a5a32; }
@@ -91,6 +103,8 @@ label { font-weight: 800; font-size: 14px; }
 .supheBar { flex: 1; height: 10px; background: #fff3; border-radius: 6px; overflow: hidden; }
 #supheDolu { height: 100%; width: 0; background: linear-gradient(90deg, #ffd84a, #ff4a2a); transition: width .4s; }
 #benimUyari { font-size: 13px; font-weight: 900; }
+#kahveYazi { font-size: 13px; font-weight: 900; color: #ffcf8a; }
+#kahveYazi:empty, #benimUyari:empty { display: none; }
 #ustOrta { position: absolute; left: 50%; top: max(10px, env(safe-area-inset-top)); transform: translateX(-50%); text-align: center; display: grid; justify-items: center; }
 #saatYazi { font-family: 'Bungee', sans-serif; font-size: 26px; background: #0a0e14; color: #ff4a3a; border-radius: 8px; padding: 2px 12px; letter-spacing: 2px; text-shadow: 0 0 10px #ff4a3a88; border: 2px solid #333; }
 #kalanYazi { font-size: 12px; font-weight: 900; margin-top: 2px; }
@@ -147,6 +161,12 @@ body.dokun .pcUst kbd { display: none; }
 .isSatir .isAd { flex: 1; }
 .isSatir b { color: #1a8a3a; }
 .claudeIs { background: #fdf6ee; border-color: #f0d0b8; }
+.acilSatir { background: #ffe8e4; border-color: #e83a2a; animation: nabiz2 .5s infinite alternate; }
+.acilSatir b { color: #c8201a; }
+.acilSayac { font-weight: 900; color: #c8201a; margin-left: 6px; }
+.acilSayac.az { animation: yanson .3s infinite alternate; }
+.acilP .pBaslik { background: #c8201a; }
+.acilUst { text-align: right; font-size: 16px; margin: -4px 0 4px; }
 .pcBildirim { position: absolute; right: 12px; bottom: 44px; background: #2a3a52; color: #fff; border-radius: 8px; padding: 8px 12px; font-weight: 800; box-shadow: 0 6px 20px #0006; animation: gel .3s; z-index: 5; }
 .pcBildirim.iyi { background: #1a8a3a; }
 .salla { animation: salla .35s; }
@@ -311,6 +331,8 @@ body.dokun .kontrol.gizli2, .gizli2 { display: none !important; }
 .oduller { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }
 .odul { background: #fff8dc; border: 2px solid #f0c040; border-radius: 10px; padding: 6px 8px; font-size: 13px; font-weight: 800; }
 .odul b { display: block; font-size: 14px; color: #8a4a10; }
+.odul.terfi { background: #e8f8e8; border-color: #4ac060; }
+.unvan { font-size: 11px; color: #5a6a80; font-weight: 800; }
 #sonucTablo { width: 100%; border-collapse: collapse; font-weight: 800; font-size: 14px; }
 #sonucTablo th { font-size: 11px; text-align: left; opacity: .7; padding: 2px 4px; }
 #sonucTablo td { padding: 5px 4px; border-top: 1px solid #0001; }

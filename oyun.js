@@ -5,7 +5,7 @@
 // =============================================================
 
 const Oyun = (() => {
-  const SURUM = 14;   // sw.js ONBELLEK numarasıyla aynı tut
+  const SURUM = 15;   // sw.js ONBELLEK numarasıyla aynı tut
   const $ = id => document.getElementById(id);
   const OF = Ofis, K = Karakter;
   const dokun = matchMedia('(pointer: coarse)').matches;
@@ -22,7 +22,21 @@ const Oyun = (() => {
 
   Sahne.kur($('sahne'));
   let mod = null;   // 'ev' | 'misafir' | 'yerel'(sadece test)
-  let lobi = { ayar: { sure: 300, huy: 'normal' }, secim: {} };
+  let lobi = { ayar: { sure: 300, huy: 'normal' }, secim: {}, kariyer: {}, ayinElemani: null };
+  // Kariyer (terfi): oyunlar boyunca biriken para → ünvan. Oda sahibinin tarayıcısında saklanır (oyuncu adına göre).
+  const UNVANLAR = [[0, 'Stajyer'], [500, 'Uzman Yardımcısı'], [1500, 'Uzman'], [3000, 'Kıdemli Uzman'], [5000, 'Şef'], [8000, 'Müdür'], [12000, 'Genel Müdür']];
+  const unvan = toplam => { let u = UNVANLAR[0][1]; UNVANLAR.forEach(([s, a]) => { if ((toplam || 0) >= s) u = a; }); return u; };
+  const unvanAd = isim => unvan(lobi.kariyer?.[isim]);
+  function kariyerYukle() {
+    try { lobi.kariyer = JSON.parse(localStorage.getItem('sp.kariyer') || '{}') || {}; } catch (e) { lobi.kariyer = {}; }
+    try { lobi.ayinElemani = JSON.parse(localStorage.getItem('sp.ayin') || 'null'); } catch (e) { lobi.ayinElemani = null; }
+  }
+  let cerceveAnahtar = null;
+  function cerceveCiz() {
+    const A = lobi.ayinElemani; if (!A) return;
+    const k = JSON.stringify(A); if (k === cerceveAnahtar) return; cerceveAnahtar = k;
+    Sahne.ayinElemani(giyResmi(A.kar, A.giy), A.ad, A.unvan);
+  }
   try { const k = JSON.parse(localStorage.getItem('sp.ayar') || 'null'); if (k) lobi.ayar = { ...lobi.ayar, ...k }; } catch (e) { }
   let benimSecim = {};
   try { benimSecim = JSON.parse(localStorage.getItem('sp.secim') || '{}') || {}; } catch (e) { }
@@ -47,6 +61,23 @@ const Oyun = (() => {
     } catch (e) { }
   })();
   const resim = i => resimler[i] ? `<img src="${resimler[i]}" alt="">` : `<span class="buyukEm">${K.TIPLER[i].em}</span>`;
+  // Giydirme önizlemesi: seçilen kıyafetle karakterin resmi (küçük ayrı çizici, bir kez kurulur)
+  let onizCizici = null;
+  function giyResmi(kar, giy) {
+    try {
+      if (!onizCizici) {
+        const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); r.setSize(160, 200); r.outputColorSpace = THREE.SRGBColorSpace;
+        const sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight(0xffffff, 0x8899aa, 1.4)); const d = new THREE.DirectionalLight(0xffffff, 1.2); d.position.set(2, 3, 4); sc.add(d);
+        onizCizici = { r, sc, cam: new THREE.PerspectiveCamera(30, 0.8, 0.1, 20) };
+      }
+      const { r, sc, cam } = onizCizici, boy = K.TIPLER[kar].boy || 1;
+      const g = K.yap(kar, giy); g.rotation.y = 0.35; sc.add(g);
+      cam.position.set(0, 1.25 * boy, 3.6); cam.lookAt(0, 0.95 * boy, 0);
+      r.render(sc, cam); const url = r.domElement.toDataURL(); sc.remove(g);
+      return url;
+    } catch (e) { return resimler[kar] || ''; }
+  }
+  const GIY_VARSAYILAN = { ust: -1, alt: -1, ayk: -1, aks: 0 };
 
   // ---------- Giriş ----------
   try { $('adim').value = localStorage.getItem('sp.ad') || ''; } catch (e) { }
@@ -85,7 +116,7 @@ const Oyun = (() => {
     if (n >= AZAMI) return `Oda dolu (en fazla ${AZAMI} kişi).`;
     return true;
   });
-  Ag.on('oda', ({ kod, ev }) => { $('lobiKod').textContent = kod; ekranGoster('lobi'); if (ev) { lobi.secim = {}; ahSesleri = {}; lobiSec(Ag.benimId, benimSecim); } else eve({ tip: 'sec', ...benimSecim }); if (benimAh) eve({ tip: 'ah', veri: benimAh }); lobiCiz(); mikCiz(); });
+  Ag.on('oda', ({ kod, ev }) => { $('lobiKod').textContent = kod; ekranGoster('lobi'); if (ev) { lobi.secim = {}; ahSesleri = {}; kariyerYukle(); cerceveCiz(); lobiSec(Ag.benimId, benimSecim); } else eve({ tip: 'sec', ...benimSecim }); if (benimAh) eve({ tip: 'ah', veri: benimAh }); lobiCiz(); mikCiz(); });
   Ag.on('hata', m => { $('girisDurum').textContent = m; $('lobiDurum').textContent = m; });
   Ag.on('oyuncular', () => { if (mod === 'ev') { secimDuzelt(); lobiYay(); } lobiCiz(); });
   Ag.on('mesaj', m => mesaj(m));
@@ -142,6 +173,10 @@ const Oyun = (() => {
     if (Number.isInteger(m.kar) && m.kar >= 0 && m.kar < K.TIPLER.length && !baskasi('kar', m.kar)) s.kar = m.kar;
     if (Number.isInteger(m.koltuk) && m.koltuk >= 0 && m.koltuk < 6 && !baskasi('koltuk', m.koltuk)) s.koltuk = m.koltuk;
     if (PC.ROLLER[m.rol]) s.rol = m.rol;
+    if (m.giy && typeof m.giy === 'object') {
+      const G = K.GIYIM, sinir = (v, n) => (Number.isInteger(v) && v >= -1 && v < n ? v : -1);
+      s.giy = { ust: sinir(m.giy.ust, G.ust.length), alt: sinir(m.giy.alt, G.alt.length), ayk: sinir(m.giy.ayk, G.ayk.length), aks: Math.max(0, sinir(m.giy.aks, G.aks.length)) };
+    }
     secimDuzelt();
     lobiDegisti();
   }
@@ -164,13 +199,29 @@ const Oyun = (() => {
     try { localStorage.setItem('sp.secim', JSON.stringify(benimSecim)); } catch (e) { }
     Ses.tik(); eve({ tip: 'sec', ...m });
   }
+  // ---------- Giydirme ----------
+  function giyCiz(benS) {
+    const G = K.GIYIM, giy = { ...GIY_VARSAYILAN, ...(benS.giy || benimSecim.giy || {}) };
+    const sec = alan => v => { benSec({ giy: { ...giy, [alan]: v } }); };
+    const renkSatiri = (el, liste, alan) => {
+      $(el).innerHTML = `<button class="kendi ${giy[alan] === -1 ? 'secili' : ''}" data-v="-1" title="Karakterin kendi rengi"></button>` + liste.map((c, i) => `<button style="--r:${c}" class="${giy[alan] === i ? 'secili' : ''}" data-v="${i}"></button>`).join('');
+      $(el).querySelectorAll('[data-v]').forEach(b => { b.onclick = () => sec(alan)(+b.dataset.v); });
+    };
+    renkSatiri('giyUst', G.ust, 'ust'); renkSatiri('giyAlt', G.alt, 'alt');
+    $('giyAyk').innerHTML = `<button data-v="-1" class="${giy.ayk === -1 ? 'secili' : ''}">Kendi</button>` + G.ayk.map((a, i) => `<button data-v="${i}" class="${giy.ayk === i ? 'secili' : ''}">${a.ad}</button>`).join('');
+    $('giyAyk').querySelectorAll('[data-v]').forEach(b => { b.onclick = () => sec('ayk')(+b.dataset.v); });
+    $('giyAks').innerHTML = G.aks.map((a, i) => `<button data-v="${i}" class="${giy.aks === i ? 'secili' : ''}">${a.em} ${a.ad}</button>`).join('');
+    $('giyAks').querySelectorAll('[data-v]').forEach(b => { b.onclick = () => sec('aks')(+b.dataset.v); });
+    const anahtar = JSON.stringify([benS.kar, giy]);
+    if (benS.kar != null && $('giyOnizleme').dataset.k !== anahtar) { $('giyOnizleme').dataset.k = anahtar; $('giyOnizleme').src = giyResmi(benS.kar, giy); }
+  }
   function lobiCiz() {
     const L = insanlar(), ben = benimId();
     const sahibi = (alan, v) => L.find(o => lobi.secim[o.id]?.[alan] === v);
     $('lobiBaslik').textContent = mod === 'yerel' ? '🧪 Test odası' : 'Bekleme odası';
     $('lobiListe').innerHTML = L.map((p, i) => {
       const s = lobi.secim[p.id] || {};
-      return `<li style="--r:${renkHex(i)}"><span>${p.id === ben ? '⭐ ' : ''}${kacis(p.ad)}${p.ses ? ' 🎤' : ''}</span><small>${s.kar != null ? K.TIPLER[s.kar].em : ''} ${s.rol ? PC.ROLLER[s.rol].em : ''} ${s.koltuk != null ? '🪑' + (s.koltuk + 1) : ''}</small></li>`;
+      return `<li style="--r:${renkHex(i)}"><span>${p.id === ben ? '⭐ ' : ''}${kacis(p.ad)}${p.ses ? ' 🎤' : ''} <small class="unvan">🎖️ ${unvanAd(p.ad)}</small></span><small>${s.kar != null ? K.TIPLER[s.kar].em : ''} ${s.rol ? PC.ROLLER[s.rol].em : ''} ${s.koltuk != null ? '🪑' + (s.koltuk + 1) : ''}</small></li>`;
     }).join('');
     const benS = lobi.secim[ben] || {};
     $('karakterSec').innerHTML = K.TIPLER.map((t, i) => {
@@ -187,6 +238,7 @@ const Oyun = (() => {
     $('koltukSec').querySelectorAll('[data-y]').forEach(b => { b.onclick = () => { const i = +b.dataset.y; if (sahibi('koltuk', i) && sahibi('koltuk', i).id !== ben) return; benSec({ koltuk: i }); }; });
     $('rolSec').innerHTML = Object.entries(PC.ROLLER).map(([k, r]) => `<button data-r="${k}" class="${benS.rol === k ? 'secili' : ''}"><span class="buyukEm">${r.em}</span><small>${r.ad}</small></button>`).join('');
     $('rolSec').querySelectorAll('[data-r]').forEach(b => { b.onclick = () => benSec({ rol: b.dataset.r }); });
+    giyCiz(benS);
     [['secSure', 'sure', Number], ['secHuy', 'huy', String]].forEach(([el, k]) => $(el).querySelectorAll('button').forEach(b => { b.classList.toggle('secili', b.dataset.v === String(lobi.ayar[k])); b.disabled = !yonetici(); }));
     $('odaBilgi').classList.toggle('gizli', mod === 'yerel');
     $('lobiMikBtn').classList.toggle('gizli', mod === 'yerel');
@@ -235,6 +287,17 @@ const Oyun = (() => {
   };
   $('sesBtn').onclick = () => { const a = Ses.degistir(); $('sesBtn').textContent = a ? '🔊' : '🔇'; };
   $('sesBtn').textContent = Ses.acik ? '🔊' : '🔇';
+  // 💡 Işık: az → orta → çok (sadece görüntü; her oyuncu kendi ekranında ayarlar)
+  const ISIK_SIRA = ['az', 'orta', 'cok'], ISIK_AD = { az: 'Az', orta: 'Orta', cok: 'Çok' };
+  let isikSeviye = 'orta';
+  try { isikSeviye = ISIK_SIRA.includes(localStorage.getItem('sp.isik')) ? localStorage.getItem('sp.isik') : 'orta'; } catch (e) { }
+  function isikCiz() { Sahne.isikAyarla(isikSeviye); $('isikBtn').textContent = { az: '🔅', orta: '💡', cok: '🔆' }[isikSeviye]; $('isikBtn').title = 'Işık: ' + ISIK_AD[isikSeviye]; }
+  $('isikBtn').onclick = () => {
+    isikSeviye = ISIK_SIRA[(ISIK_SIRA.indexOf(isikSeviye) + 1) % 3];
+    try { localStorage.setItem('sp.isik', isikSeviye); } catch (e) { }
+    isikCiz(); Ses.tik(); akis(`💡 Işık: ${ISIK_AD[isikSeviye]}`);
+  };
+  isikCiz();
   $('mikBtn').onclick = mikDegistir;
   $('tamEkranBtn').onclick = () => { if (document.fullscreenElement) document.exitFullscreen?.(); else document.documentElement.requestFullscreen?.().catch(() => {}); };
   document.addEventListener('fullscreenchange', () => { if (document.fullscreenElement) navigator.keyboard?.lock?.().catch(() => {}); else navigator.keyboard?.unlock?.(); });
@@ -290,8 +353,8 @@ const Oyun = (() => {
     O = { oyuncular: m.oyuncular, ayar: m.ayar, benNo, t: m.t, govdeler: new Map(), ben: null, para: 0, suphe: 0, uyari: {}, cikti: new Set(), azardaki: null, tahmin: null, bitti: false, sonGonder: 0, sonEtkinlik: -99, adimT: 0, saplakBekle: 0, kalkHazir: 0, arkaHazir: 0 };
     m.oyuncular.forEach(p => {
       const k = OF.KOLTUKLAR[p.koltuk];
-      const g = K.yap(p.kar); g.position.set(k.x, 0, k.z); g.rotation.y = k.yaw; Sahne.scene.add(g);
-      const et = Sahne.etiketYap(p.ad, renkHex(p.no)); et.visible = p.no !== benNo;
+      const g = K.yap(p.kar, p.giy); g.position.set(k.x, 0, k.z); g.rotation.y = k.yaw; Sahne.scene.add(g);
+      const et = Sahne.etiketYap(`${p.ad} · ${unvanAd(p.ad)}`, renkHex(p.no)); et.visible = p.no !== benNo;
       O.govdeler.set(p.no, { K: g, et, s: { x: k.x, z: k.z, yaw: k.yaw, a: 0 }, hedef: { x: k.x, z: k.z, yaw: k.yaw, a: 0 }, adimT: Math.random() });
       O.uyari[p.no] = 0;
       Sahne.ekranCiz(p.koltuk, 'is');
@@ -307,7 +370,7 @@ const Oyun = (() => {
       kam.yaw = k.yaw; kam.pitch = 0.3;
       PC.kur(p.rol, {
         etkinlik: () => { if (O) O.sonEtkinlik = O.t; },
-        gorevBitti: (k2, isAd) => eve({ tip: 'gorev', k: k2, ad: isAd }),
+        gorevBitti: (k2, isAd, acil) => eve({ tip: 'gorev', k: k2, ad: isAd, acil: !!acil }),
         claude: () => {},
         bildirim: y => akis(y, 'sari'),
         toplantiKatil: () => eve({ tip: 'toplantiKatil' }),
@@ -330,6 +393,10 @@ const Oyun = (() => {
     m.rotation.x = -Math.PI / 2; m.position.y = 0.02;
     const g = new THREE.Group(); g.add(m); g.userData.m = m; return g;
   }
+  function kahveCiz() {
+    const k = O ? Math.ceil(((O.kahveBitis || 0) - performance.now()) / 1000) : 0;
+    $('kahveYazi').textContent = k > 0 ? `☕ Kahve bonusu: ${k} sn` : '';
+  }
   function oyuncuCiz() {
     if (!O) return;
     $('oyuncuTablo').innerHTML = O.oyuncular.map(p => {
@@ -339,6 +406,7 @@ const Oyun = (() => {
     $('benimPara').textContent = (O.para < 0 ? '−' : '') + Math.abs(O.para) + ' ₺';
     $('benimPara').classList.toggle('eksi', O.para < 0);
     $('supheDolu').style.width = O.suphe + '%';
+    kahveCiz();
     $('benimUyari').textContent = O.benNo >= 0 ? ((O.uyari[O.benNo] || 0) ? `⚠️ Uyarı: ${O.uyari[O.benNo]}/2 (2'de azar!)` : '') : '';
   }
 
@@ -347,7 +415,7 @@ const Oyun = (() => {
     switch (m.tip) {
       case 'lobi':
         if (yonetici()) return;
-        lobi = m.lobi;
+        lobi = m.lobi; lobi.kariyer ||= {}; cerceveCiz();
         if (m.surum !== SURUM) $('lobiDurum').textContent = `⚠️ Sürümün farklı (sen ${SURUM}, oda ${m.surum}). Sayfayı yenile.`;
         lobiCiz(); return;
       case 'ahSesleri': Object.entries(m.sesler || {}).forEach(([id, v]) => Ses.ahYukle(id, v)); return;
@@ -361,7 +429,7 @@ const Oyun = (() => {
       case 'para': {
         O.para = m.para; oyuncuCiz(); PC.paraGoster(m.para);
         const e = $('benimPara'); e.classList.remove('zipla'); void e.offsetWidth; e.classList.add('zipla');
-        const Y = { saplak: ['🖐️ Şaplak attın: +', 'iyi'], cakmadi: ['🤫 Çaktırmadın! Bonus: +', 'iyi'], bildin: ['🎯 Doğru bildin: +', 'iyi'], bilindi: ['😬 Seni bildi! Ceza: ', 'kotu'], yakalandi: ['🚨 Patron yakaladı! Ceza: ', 'kotu'], azar: ['😡 Maaşından kesildi: ', 'kotu'], toplanti: ['📹 Toplantıya katıldın, prim: +', 'iyi'], toplantiKacti: ['📹 Toplantıya katılmadın! Kesinti: ', 'kotu'] }[m.neden];
+        const Y = { saplak: ['🖐️ Şaplak attın: +', 'iyi'], cakmadi: ['🤫 Çaktırmadın! Bonus: +', 'iyi'], bildin: ['🎯 Doğru bildin: +', 'iyi'], bilindi: ['😬 Seni bildi! Ceza: ', 'kotu'], yakalandi: ['🚨 Patron yakaladı! Ceza: ', 'kotu'], azar: ['😡 Maaşından kesildi: ', 'kotu'], toplanti: ['📹 Toplantıya katıldın, prim: +', 'iyi'], toplantiKacti: ['📹 Toplantıya katılmadın! Kesinti: ', 'kotu'], gorevKahve: ['☕ Kahveli görev (+%50): +', 'iyi'], acil: ['🚨 Acil işi yetiştirdin! Prim: +', 'iyi'], acilKacti: ['🚨 Acil işi yetiştiremedin! Kesinti: ', 'kotu'] }[m.neden];
         if (Y) akis(Y[0] + m.k + ' ₺', Y[1]);
         if (m.k < 0) Ses.kesinti(); else if (m.neden !== 'gorev') Ses.para();
         break;
@@ -401,6 +469,30 @@ const Oyun = (() => {
         break;
       }
       case 'azarBasla': O.azardaki = m.no; break;
+      case 'kahveIctin':
+        O.kahveBitis = performance.now() + m.sure * 1000;
+        buyuk('☕ KAHVE İÇTİN!', `${m.sure} saniye boyunca görevler %50 fazla para veriyor. Hadi masana!`, 2400);
+        break;
+      case 'kahveSesi': Ses.kahve(sesGucu(m.x, m.z)); break;
+      // ---------- Patron odadan çıkıyor ----------
+      case 'patronCikiyor': {
+        const pa = O.patron; Sahne.spriteSil(pa.balon); pa.balon = Sahne.baloncuk(m.yazi); pa.balonT = 2.6;
+        akis(m.neden === 'kahve' ? '☕ Patron kahve almaya çıkıyor! Ne zaman döneceği belli değil…' : '📞 Patronun telefonu çaldı, dışarı çıkıyor! Kapıya kulak ver…', 'sari');
+        Ses.hmm();
+        break;
+      }
+      case 'patronDonuyor': break;   // haber yok: kapının gıcırtısı tek uyarı!
+      // ---------- Acil iş ----------
+      case 'acilIs':
+        PC.acilIs(m.sure, m.odul);
+        buyuk('🚨 ACİL İŞ!', `Patron sana acil iş verdi: ${m.sure} sn içinde bitir! +${m.odul} ₺ (bitiremezsen −${m.ceza} ₺)`, 3200);
+        Ses.uyari();
+        break;
+      case 'acilDuyuru': if (m.no !== O.benNo) akis(`🚨 Patron ${ad(m.no)}'a acil iş verdi!`, 'sari'); break;
+      case 'acilBitti':
+        if (m.no === O.benNo) PC.acilBitti(m.ok);
+        else akis(m.ok ? `✅ ${ad(m.no)} acil işi yetiştirdi.` : `❌ ${ad(m.no)} acil işi yetiştiremedi!`, m.ok ? '' : 'sari');
+        break;
       // ---------- Günlük online toplantı ----------
       case 'toplantiMail':
         O.toplanti = { basDk: m.basDk, sonDk: m.sonDk, hatirlatildi: false };
@@ -489,6 +581,7 @@ const Oyun = (() => {
     });
     return en;
   }
+  function kahveyeYakin() { const b = O?.ben; return !!(b && !b.oturuyor && !b.azar && Math.hypot(b.x - OF.KAHVE.x, b.z - OF.KAHVE.z) < OF.KAHVE.menzil); }
   function koltugaYakin() { const b = O?.ben; if (!b || b.oturuyor || b.azar) return false; const y = OF.kalkYeri(b.koltuk); return Math.hypot(b.x - y.x, b.z - y.z) < 1.1 || Math.hypot(b.x - b.koltuk.x, b.z - b.koltuk.z) < 0.9; }
   function eylem() {
     if (!O?.ben || O.bitti || O.ben.azar) return;
@@ -501,6 +594,7 @@ const Oyun = (() => {
       // kendi kolum hemen kalksın (ev cevabı gelince ses çıkar)
       return;
     }
+    if (kahveyeYakin()) { eve({ tip: 'kahve' }); return; }
     if (koltugaYakin()) return otur();
     akis('🖐️ Şaplak için birinin ARKASINA geç. Oturmak için koltuğuna git.', 'sari');
   }
@@ -777,6 +871,7 @@ const Oyun = (() => {
     if (!b || b.oturuyor || b.azar || O.bitti) { e.classList.add('gizli'); $('eylemBtn').textContent = '🖐️'; return; }
     const h = saplakHedefi();
     if (h !== null) { e.textContent = (dokun ? '🖐️ ' : 'E: ') + `ŞAPLAK! (${ad(h)})`; e.className = 'saplak'; $('eylemBtn').textContent = '🖐️'; }
+    else if (kahveyeYakin()) { e.textContent = (dokun ? '☕ ' : 'E: ') + 'Kahve iç (görevler +%50)'; e.className = ''; $('eylemBtn').textContent = '☕'; }
     else if (koltugaYakin()) { e.textContent = (dokun ? '🪑 ' : 'E: ') + 'Otur ve çalış'; e.className = ''; $('eylemBtn').textContent = '🪑'; }
     else { e.classList.add('gizli'); $('eylemBtn').textContent = '🖐️'; }
   }
@@ -850,7 +945,8 @@ const Oyun = (() => {
       }
     }
     // kapı: kurye kapıya yakınken ya da koridordayken açılır, uzaklaşınca / gidince kapanır
-    const kapiHedef = O.kurye && O.kurye.K.position.z > 4.9 ? 1 : 0;
+    const pa = O.patron, patronKapida = pa && pa.s.z > 4.9 && pa.durum !== 'disarida';
+    const kapiHedef = (O.kurye && O.kurye.K.position.z > 4.9) || patronKapida ? 1 : 0;
     if (kapiHedef !== (O.kapiHedef || 0)) { O.kapiHedef = kapiHedef; Ses.kapi(kapiHedef === 1, sesGucu(5.5, 6.4)); }
     const ka = Sahne.kapiAci; if (ka !== kapiHedef) Sahne.kapiAc(ka + Math.sign(kapiHedef - ka) * Math.min(Math.abs(kapiHedef - ka), dt * 2.4));
     // tabaklar: kurye bıraktıktan sonra molanın sonuna kadar masada
@@ -898,7 +994,7 @@ const Oyun = (() => {
           const b = O.ben, a = animKodu();
           eve({ tip: 'ben', x: +b.x.toFixed(2), z: +b.z.toFixed(2), yaw: +b.yaw.toFixed(2), a, c: a === 0 ? 1 : 0 });
         }
-        eylemCiz(); beklemeCiz();
+        eylemCiz(); beklemeCiz(); kahveCiz();
       }
       govdeKare(dt); patronKare(dt); molaKare(dt); yerIsaretKare(); kameraKare(dt); saatCiz();
     } else {
@@ -927,10 +1023,22 @@ const Oyun = (() => {
       odul('🥴', 'Ensesi Kızaran', enCok(s => s.ist.yedi), enCok(s => s.ist.yedi)?.ist.yedi + ' şaplak yedi'),
       odul('😡', 'Patronun Kara Listesi', enCok(s => s.ist.uyari), enCok(s => s.ist.uyari)?.ist.uyari + ' uyarı'),
     ].join('');
-    $('sonucTablo').innerHTML = '<tr><th>Çalışan</th><th>Para</th><th>🖐️ Attı</th><th>🥴 Yedi</th><th>💼 İş</th><th>⚠️</th></tr>' + sira.map(s => {
+    // terfiler: eski toplam + bu günün parası
+    const kar = lobi.kariyer || {}, terfi = [];
+    S.forEach(s => { const isim = O.oyuncular[s.no].ad, eski = kar[isim] || 0, yeni = eski + s.para; s.unvan = unvan(yeni); if (unvan(yeni) !== unvan(eski)) terfi.push({ s, eski: unvan(eski), yeni: unvan(yeni), yukari: yeni > eski }); });
+    $('oduller').innerHTML += terfi.map(t => `<div class="odul terfi">${t.yukari ? '🎉' : '📉'} <b>${t.yukari ? 'Terfi!' : 'Rütbe düştü'}</b>${kacis(ad(t.s.no))}: ${t.eski} → ${t.yeni}</div>`).join('');
+    $('sonucTablo').innerHTML = '<tr><th>Çalışan</th><th>Ünvan</th><th>Para</th><th>🖐️ Attı</th><th>🥴 Yedi</th><th>💼 İş</th><th>⚠️</th></tr>' + sira.map(s => {
       const p = O.oyuncular[s.no];
-      return `<tr class="${s.no === O.benNo ? 'ben' : ''}"><td class="ad" style="--r:${renkHex(s.no)}">${K.TIPLER[p.kar].em} ${kacis(p.ad)}${s.cikti ? ' 🚪' : ''}</td><td class="para">${s.para} ₺</td><td>${s.ist.saplak}</td><td>${s.ist.yedi}</td><td>${s.ist.gorev}</td><td>${s.ist.uyari}</td></tr>`;
+      return `<tr class="${s.no === O.benNo ? 'ben' : ''}"><td class="ad" style="--r:${renkHex(s.no)}">${K.TIPLER[p.kar].em} ${kacis(p.ad)}${s.cikti ? ' 🚪' : ''}</td><td><small>🎖️ ${s.unvan}</small></td><td class="para">${s.para} ₺</td><td>${s.ist.saplak}</td><td>${s.ist.yedi}</td><td>${s.ist.gorev}</td><td>${s.ist.uyari}</td></tr>`;
     }).join('');
+    // oda sahibi: kariyeri ve ayın elemanını kaydedip herkese duyurur
+    if (yonetici()) {
+      S.forEach(s => { const isim = O.oyuncular[s.no].ad; kar[isim] = (kar[isim] || 0) + s.para; });
+      const k0 = O.oyuncular[sira[0].no];
+      lobi.kariyer = kar; lobi.ayinElemani = { ad: k0.ad, kar: k0.kar, giy: k0.giy || null, unvan: unvan(kar[k0.ad]) };
+      try { localStorage.setItem('sp.kariyer', JSON.stringify(kar)); localStorage.setItem('sp.ayin', JSON.stringify(lobi.ayinElemani)); } catch (e) { }
+      cerceveCiz(); lobiYay();
+    }
     const kazandim = sira[0].no === O.benNo;
     $('sonucBaslik').textContent = kazandim ? 'AYIN ELEMANI SENSİN!' : 'MESAİ BİTTİ!';
     $('tekrarBtn').classList.toggle('gizli', !yonetici());

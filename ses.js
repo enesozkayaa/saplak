@@ -133,6 +133,12 @@ const Ses = (() => {
         sesli(330 * p, 850, 1350, 0.4, 0.16 * k, 0.13, 250 * p);
       }
     },
+    // kahve makinesi: vızıltı + akan kahve + yudum
+    kahve(k = 1) {
+      gurultu(1.0, 0.1 * k, 400, 'bandpass', 0, 2, 600, 0.1); ton(110, 1.0, 'sawtooth', 0.03 * k, 115);
+      gurultu(0.8, 0.08 * k, 2500, 'bandpass', 0.6, 3, 1800, 0.1);
+      sesli(150, 400, 800, 0.15, 0.06 * k, 1.6, 130);
+    },
     // görüntülü arama zil sesi (toplantı başladı)
     toplantiCal() { for (let i = 0; i < 2; i++) { [659, 880, 1047].forEach((f, j) => ton(f, 0.16, 'sine', 0.14, null, i * 0.9 + j * 0.13)); } },
     // kapı: açılırken menteşe gıcırtısı, kapanırken tok "küt"

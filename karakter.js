@@ -33,8 +33,30 @@ const Karakter = (() => {
   const mat = (renk, parlak) => { const k = renk + (parlak ? 'p' : ''); if (!matCache.has(k)) matCache.set(k, parlak ? new THREE.MeshPhongMaterial({ color: renk, shininess: 80 }) : new THREE.MeshLambertMaterial({ color: renk })); return matCache.get(k); };
   function parca(geo, renk, x, y, z, ebeveyn, parlak) { const m = new THREE.Mesh(geo, mat(renk, parlak)); m.position.set(x, y, z); m.castShadow = true; ebeveyn.add(m); return m; }
 
-  function yap(tipNo) {
-    const t = tipNo === 'patron' ? PATRON_TIP : tipNo === 'kurye' ? KURYE_TIP : (TIPLER[tipNo] || TIPLER[0]);
+  // Bekleme odasında seçilen kıyafet: üst rengi, pantolon rengi, ayakkabı, aksesuar (-1 / 'yok' = karakterin kendi hali)
+  const GIYIM = {
+    ust: ['#4a7cc0', '#c83a3a', '#3a9a5a', '#e0a020', '#7a4ab8', '#2a2a30', '#f2f2f0', '#e07a2a', '#2ab0b8', '#d86aa0'],
+    alt: ['#2c2f38', '#41506a', '#5a4632', '#7a7a80', '#1a1a1e', '#c8b090'],
+    ayk: [
+      { ad: 'Siyah klasik', renk: '#151515' }, { ad: 'Kahve klasik', renk: '#5a3418' },
+      { ad: 'Beyaz spor', renk: '#f2f2f2', taban: '#b8b8b8' }, { ad: 'Kırmızı spor', renk: '#d83a2a', taban: '#ffffff' }, { ad: 'Mavi spor', renk: '#2a6ac8', taban: '#ffffff' },
+    ],
+    aks: [{ id: 'yok', ad: 'Yok', em: '➖' }, { id: 'kravat', ad: 'Kravat', em: '👔' }, { id: 'papyon', ad: 'Papyon', em: '🎀' }, { id: 'kart', ad: 'Yaka kartı', em: '🪪' }, { id: 'kulaklik', ad: 'Kulaklık', em: '🎧' }, { id: 'saat', ad: 'Kol saati', em: '⌚' }],
+  };
+  function giydir(taban, giy) {
+    const t = { ...taban };
+    if (!giy) return t;
+    const ust = GIYIM.ust[giy.ust], alt = GIYIM.alt[giy.alt], ayk = GIYIM.ayk[giy.ayk];
+    if (ust) { if (t.ceket) t.ceket = ust; else t.gomlek = ust; }
+    if (alt) t.pantolon = alt;
+    if (ayk) { t.ayakkabi = ayk.renk; t.taban = ayk.taban || null; }
+    const aks = GIYIM.aks[giy.aks];
+    if (aks && aks.id !== 'yok') t.aks = aks.id;
+    return t;
+  }
+
+  function yap(tipNo, giy) {
+    const t = giydir(tipNo === 'patron' ? PATRON_TIP : tipNo === 'kurye' ? KURYE_TIP : (TIPLER[tipNo] || TIPLER[0]), giy);
     const g = new THREE.Group();
     const govdeG = new THREE.Group(); g.add(govdeG);
     const gen = t.gen || 1, inc = t.ince ? 0.86 : 1, kas = t.kas ? 1.18 : 1;
@@ -45,6 +67,7 @@ const Karakter = (() => {
       const diz = new THREE.Group(); diz.position.set(0, -0.4, 0); p.add(diz);
       parca(kutu(0.17 * inc, 0.36, 0.19), t.pantolon, 0, -0.17, 0, diz);
       parca(kutu(0.19, 0.11, 0.3), t.ayakkabi, 0, -0.4, 0.05, diz);
+      if (t.taban) parca(kutu(0.2, 0.035, 0.31), t.taban, 0, -0.455, 0.05, diz);   // spor ayakkabının beyaz tabanı
       p.userData.diz = diz;
       return p;
     };
@@ -68,6 +91,17 @@ const Karakter = (() => {
       [-1, 1].forEach(s => parca(kutu(0.015, 0.16, 0.015), '#fff', s * 0.05, 1.42, gd / 2 + 0.015, govdeG));
     }
     parca(kutu(gw + 0.02, 0.08, gd + 0.02), '#222', 0, 0.88, 0, govdeG);   // kemer
+    // Aksesuarlar (göğüs): göbekliyse kravat göbeğin üstünde biter
+    const on = gd / 2 + 0.012 + (t.gobek ? 0.02 : 0);
+    if (t.aks === 'kravat') {
+      const kr = (t.gomlek === '#c83a3a' || t.ceket === '#c83a3a') ? '#1a2a6a' : '#c0202a', uz = t.gobek ? 0.24 : 0.42;
+      parca(kutu(0.07, 0.06, 0.02), kr, 0, 1.49, on, govdeG); parca(kutu(0.06, uz, 0.02), kr, 0, 1.46 - uz / 2, on, govdeG);
+    }
+    if (t.aks === 'papyon') { [-1, 1].forEach(s => { const p = parca(kutu(0.07, 0.06, 0.02), '#1a1a1e', s * 0.045, 1.5, on, govdeG); p.rotation.z = s * 0.3; }); parca(kutu(0.03, 0.03, 0.025), '#1a1a1e', 0, 1.5, on, govdeG); }
+    if (t.aks === 'kart') {
+      [-1, 1].forEach(s => { const ip = parca(kutu(0.015, 0.22, 0.012), '#2a6ac8', s * 0.05, 1.42, on, govdeG); ip.rotation.z = s * -0.25; });
+      parca(kutu(0.1, 0.13, 0.012), '#ffffff', 0, 1.26, on + 0.004, govdeG); parca(kutu(0.1, 0.03, 0.014), '#2a6ac8', 0, 1.31, on + 0.004, govdeG);
+    }
     if (t.yazi) {   // sırtta büyük, göğüste küçük yazı
       const sirt = new THREE.Mesh(new THREE.PlaneGeometry(gw * 0.96, 0.36), new THREE.MeshBasicMaterial({ map: yaziDoku(t.yazi, 256, 128), transparent: true }));
       sirt.position.set(0, 1.27, -gd / 2 - 0.006); sirt.rotation.y = Math.PI; govdeG.add(sirt);
@@ -85,6 +119,7 @@ const Karakter = (() => {
       return p;
     };
     const kolL = kol(1), kolR = kol(-1);
+    if (t.aks === 'saat') { parca(kutu(0.15 * kas + 0.01, 0.05, 0.16 * kas + 0.01), '#2a2a2e', 0, -0.24, 0, kolL.userData.dirsek); parca(kutu(0.05, 0.04, 0.02), '#d8d8e0', 0, -0.24, 0.08 * kas + 0.01, kolL.userData.dirsek, true); }
     if (t.tespih) {   // sol elde tespih: boncuk halkası + püskül
       const tg = new THREE.Group(); tg.position.set(0, -0.36, 0.02); kolL.userData.dirsek.add(tg);
       for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2; parca(kure(0.018, 6), '#1f6a3a', Math.sin(a) * 0.05, -0.07 - Math.cos(a) * 0.07, 0, tg, true); }
@@ -94,6 +129,10 @@ const Karakter = (() => {
     const bas = new THREE.Group(); bas.position.set(0, 1.73, 0); govdeG.add(bas);
     parca(kutu(0.31, 0.33, 0.31), t.ten, 0, 0, 0, bas);
     parca(kutu(0.05, 0.08, 0.06), t.ten, 0.165, 0, 0, bas); parca(kutu(0.05, 0.08, 0.06), t.ten, -0.165, 0, 0, bas);   // kulaklar
+    if (t.aks === 'kulaklik') {   // başın üstünden geçen bant + kulaklarda yastıklar
+      parca(kutu(0.38, 0.035, 0.06), '#222', 0, 0.215, 0, bas);
+      [-1, 1].forEach(s => { parca(kutu(0.03, 0.2, 0.05), '#222', s * 0.19, 0.11, 0, bas); parca(kutu(0.06, 0.12, 0.12), '#c83a3a', s * 0.2, 0, 0, bas); });
+    }
     // Gözler (beyaz + renkli göz bebeği)
     [-1, 1].forEach(s => {
       parca(kutu(0.07, 0.05, 0.02), '#fff', s * 0.07, 0.03, 0.156, bas);
@@ -199,5 +238,5 @@ const Karakter = (() => {
 
   function sil(g) { g.parent?.remove(g); }
 
-  return { TIPLER, yap, guncelle, saplakAt, saplakYe, sil };
+  return { TIPLER, GIYIM, yap, guncelle, saplakAt, saplakYe, sil };
 })();

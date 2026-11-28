@@ -43,6 +43,11 @@
           <li>👀 Otururken <b>Q</b> ile en fazla 2,5 saniye arkana bakarsın; sonra 8 saniye tekrar bakamazsın (o sırada çalışmıyorsun da!). Oturduktan sonra 10 saniye kalkamazsın.</li>
           <li>🕗 Mesai <b>08:00–17:00</b>; duvardaki saat oyun saatini gösterir. <b>12:00–13:00 öğle arası:</b> Metin Usta Kebap kuryesi yemeği getirir, patron da yemekte olur, iş yapılmaz, gezmek serbest… şaplak için en güzel saat! 🥙</li>
           <li>📹 <b>Online toplantı:</b> Patron her gün bir e-posta atar; toplantı saati her oyunda değişir (öğle arası hariç, sabahtan akşama kadar herhangi bir saat), o yüzden e-postaya bak (bilgisayarda <b>📧 Posta</b>). Toplantı saati gelince e-postadaki <b>"Toplantıya katıl"</b> düğmesine bas ve toplantı bitene kadar masandan kalkma: <b>+150 ₺</b> prim. Katılmayan ya da toplantıdan kalkıp kaçan <b>−200 ₺</b> kesinti yer. Toplantı sırasında patron masasında toplantıyı yönetir…</li>
+          <li>☕ <b>Patron dışarı çıkıyor:</b> Günde iki kez "Kahve alıp geliyorum" ya da telefon bahanesiyle odadan çıkar. Ne zaman döneceği belli değil: <b>kapı gıcırdayınca</b> hemen masana koş!</li>
+          <li>🚨 <b>Acil iş:</b> Patron arada birine süreli özel iş verir. İş listesinin en üstünde kırmızı yanar: süresi içinde (5 dakikalık oyunda 50 sn, 3 dakikalıkta 30 sn) bitirirsen <b>+300 ₺</b>, bitiremezsen <b>−150 ₺</b>.</li>
+          <li>☕ <b>Kahve makinesi</b> (mutfakta): önünde <b>E</b>'ye bas, 45 saniye boyunca görevler <b>%50 fazla</b> para verir. Ama oraya gidip gelmek riskli!</li>
+          <li>🏆 Günü kazananın resmi patronun duvarındaki <b>Ayın Elemanı</b> çerçevesine asılır. Oyunlar boyunca biriken paran seni <b>terfi</b> ettirir: Stajyer → Uzman Yardımcısı → Uzman → Kıdemli Uzman → Şef → Müdür → Genel Müdür.</li>
+          <li>👔 Bekleme odasında karakterini giydirebilirsin: üst, pantolon, ayakkabı ve aksesuar (kravat, papyon, yaka kartı, kulaklık, kol saati). 💡 düğmesiyle ışığı az / orta / çok yapabilirsin (sadece görüntü).</li>
           <li>💰 Görevler +50…+150 ₺ · Şaplak +100 ₺ · Bilinirsen −150 ₺ · Çaktırmazsan +50 ₺ · Patron şaplakta yakalarsa −150 ₺ · Azar −200 ₺. Kimin ne kadar kazandığı gün sonunda belli olur!</li>
         </ul>
       </details>
@@ -57,6 +62,16 @@
       <ul id="lobiListe"></ul>
       <div class="secimBaslik">🧍 Karakterini seç</div>
       <div id="karakterSec" class="karakterSec"></div>
+      <div class="secimBaslik">👔 Karakterini giydir</div>
+      <div class="giyin">
+        <img id="giyOnizleme" alt="">
+        <div class="giySatirlar">
+          <div class="giySatir"><span>Üst</span><div id="giyUst" class="renkler"></div></div>
+          <div class="giySatir"><span>Pantolon</span><div id="giyAlt" class="renkler"></div></div>
+          <div class="giySatir"><span>Ayakkabı</span><div id="giyAyk" class="secenekler"></div></div>
+          <div class="giySatir"><span>Aksesuar</span><div id="giyAks" class="secenekler"></div></div>
+        </div>
+      </div>
       <div class="ikiSutun">
         <div>
           <div class="secimBaslik">🪑 Koltuğunu seç</div>
@@ -98,13 +113,14 @@
   <div id="hud" class="gizli">
     <div id="ustSol">
       <ol id="oyuncuTablo"></ol>
-      <div id="benimKutu"><div id="benimPara">0 ₺</div><div class="suphe"><span>🤨</span><div class="supheBar"><div id="supheDolu"></div></div></div><div id="benimUyari"></div></div>
+      <div id="benimKutu"><div id="benimPara">0 ₺</div><div class="suphe"><span>🤨</span><div class="supheBar"><div id="supheDolu"></div></div></div><div id="benimUyari"></div><div id="kahveYazi"></div></div>
     </div>
     <div id="ustOrta"><div id="saatYazi">09:00</div><div id="kalanYazi"></div></div>
     <div id="ustSag">
       <button id="tamEkranBtn" title="Tam ekran">⛶</button>
       <button id="mikBtn" title="Mikrofon (M)">🎤</button>
       <button id="sesBtn" title="Oyun sesi">🔊</button>
+      <button id="isikBtn" title="Işık: az / orta / çok">💡</button>
       <button id="cikBtn" title="Bekleme odasına dön">🚪</button>
     </div>
     <div id="akis"></div>
