@@ -24,13 +24,14 @@ const PC = (() => {
         <button class="ikon" data-ac="isler"><span>📋</span>İşler</button>
         <button class="ikon" data-ac="claude"><span class="claudeLogo">✻</span>Claude</button>
         <button class="ikon" data-ac="posta"><span>📧</span>Posta<i id="postaRozet" class="rozet gizli">0</i></button>
+        <button class="ikon" data-ac="chrome"><span class="tarayiciIkon">🌐</span>Chrome</button>
         <button class="ikon" data-ac="cop"><span>🗑️</span>Çöp</button>
         <div class="duvarYazi">${ROLLER[rol].em} ${ROLLER[rol].ad}</div>
       </div>
       <div id="pencereler"></div>
       <div class="gorevCubugu"><span class="baslat">⊞</span><span id="pcCubukIs"></span><span class="sag"><b id="pcPara">0 ₺</b> <span id="pcSaat"></span></span></div>`;
     pencereler = $('pencereler');
-    kok.querySelectorAll('[data-ac]').forEach(b => { b.onclick = () => { if (b.dataset.ac === 'isler') islerAc(); else if (b.dataset.ac === 'claude') claudeAc(); else if (b.dataset.ac === 'posta') postaAc(); else bildir('🗑️ Çöp kutusu boş. Patronun fikirleri gibi.'); }; });
+    kok.querySelectorAll('[data-ac]').forEach(b => { b.onclick = () => { if (b.dataset.ac === 'isler') islerAc(); else if (b.dataset.ac === 'claude') claudeAc(); else if (b.dataset.ac === 'posta') postaAc(); else if (b.dataset.ac === 'chrome') chromeAc(); else bildir('🗑️ Çöp kutusu boş. Patronun fikirleri gibi.'); }; });
     // her tıklama / tuş = çalışıyorsun
     ['pointerdown', 'keydown'].forEach(t => kok.addEventListener(t, () => cb.etkinlik?.(), true));
     kok.addEventListener('keydown', e => { if (e.key !== 'Enter' && e.key.length === 1) Ses.klavye(); });
@@ -226,6 +227,93 @@ const PC = (() => {
     g.kur(ic.querySelector('.mini'), () => isBitti(i));
   }
   const hataSalla = el => { el.classList.remove('salla'); void el.offsetWidth; el.classList.add('salla'); Ses.hata(); };
+
+  // ---------- Chrome (tarayıcı) ----------
+  // Sadece cowealthy.net açılır (https://, www., prod. ve /home kabul); başka her adres "sayfa görüntülenemedi".
+  const SUNUCULAR = ['api.cowealthy.net', 'db-01 (veritabanı)', 'mqtt-broker', 'sütölçer-gateway', 'rapor-servisi', 'auth (giriş)', 'dosya-depolama', 'bildirim-servisi'];
+  let tarayici = null;   // { gorev: { bitti, sunucular: [{ ad, acik }] } | null }
+  function adresKabul(adres) {
+    const a = String(adres || '').trim().toLowerCase().replace(/^https?:\/\//, '').replace(/^(www\.|prod\.)/, '').replace(/\/(home)?\/?$/, '');
+    return a === 'cowealthy.net';
+  }
+  function chromeAc(gorev) {
+    aktif = 'chrome';
+    tarayici = { gorev: gorev || (tarayici && tarayici.gorev) || null };
+    const ic = pencere('🌐 Chrome', `
+      <div class="krSekme"><span class="krSekmeAd">Yeni sekme</span><span class="krArti">+</span></div>
+      <div class="krCubuk"><span class="krTus">←</span><span class="krTus">→</span><span class="krTus krYenile">⟳</span>
+        <input class="krAdres" placeholder="Google'da arayın veya bir URL yazın" autocomplete="off" autocapitalize="off" spellcheck="false"><span class="krTus">☆</span></div>
+      ${tarayici.gorev ? '<div class="mailGorev">📌 Görev: Adres çubuğuna <b>cowealthy.net</b> yaz, sunucu durumuna bak. <b>Kapalı (🔴)</b> olanları işaretle ve <b>Durumu bildir</b>\'e bas.</div>' : ''}
+      <div class="krSayfa"><div class="krBos"><div class="krBosLogo">🌐</div><div>Adres çubuğuna bir site adresi yaz ve Enter'a bas.</div></div></div>`, 'chromeP');
+    const adres = ic.querySelector('.krAdres');
+    const git = () => sayfaAc(ic, adres.value);
+    adres.onkeydown = e => { if (e.key === 'Enter') git(); };
+    ic.querySelector('.krYenile').onclick = git;
+    setTimeout(() => adres.focus(), 50);
+  }
+  function sayfaAc(ic, adres) {
+    const s = ic.querySelector('.krSayfa'), ad = ic.querySelector('.krSekmeAd');
+    if (!String(adres).trim()) return;
+    Ses.tik();
+    if (!adresKabul(adres)) {
+      ad.textContent = String(adres).trim().slice(0, 24);
+      s.innerHTML = `<div class="krHata"><div class="krHataIkon">📄</div><h3>Bu siteye ulaşılamıyor</h3><p><b>${kacis(String(adres).trim().slice(0, 60))}</b> sayfası görüntülenemedi.</p><p>Adresi kontrol edin ve tekrar deneyin.</p><small>DNS_PROBE_FINISHED_NXDOMAIN</small></div>`;
+      return;
+    }
+    ic.querySelector('.krAdres').value = 'cowealthy.net/home';
+    ad.textContent = 'Cowealthy';
+    s.innerHTML = cowealthySayfa();
+    sunucuCiz(s);
+  }
+  function cowealthySayfa() {
+    const gun = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'], deger = [2, 1, 1, 2, 1, 2, 3];
+    const cubuk = gun.map((g, i) => `<div class="cwCubukKol"><div class="cwCubuk" style="height:${deger[i] / 3 * 100}%"></div><small>${g}</small></div>`).join('');
+    const rapor = ['Reproduction · Fertility', 'Reproduction · Heat alerts', 'Herd · Comparison', 'Health · Daily treatments', 'Health · Veterinary checks', 'Milk · Daily yield', 'Health · Medicine usage'];
+    return `<div class="cw">
+      <div class="cwUst"><span class="cwMarka">🐄 cowealthy</span><span class="cwCiftlik">Uluova Farm <span class="cwKisa">🔍 Ctrl+K</span></span><span class="cwSag">⚙️ 🔔 ↪</span></div>
+      <div class="cwSekme">Tab 1 ⌄ <span>+</span><span class="cwEkle">+ Add module</span></div>
+      <div class="cwIzgara">
+        <div class="cwKolon">
+          <div class="cwModul cwSunucu"><h5>🖥️ Server Status</h5><div class="cwSunucular"></div></div>
+          <div class="cwModul"><h5>Margin Per Cow <i>Sample data</i></h5><div class="cwMarj"><div><span>Day</span><b>121,00 ₺</b><em class="kirmizi">+7%</em></div><div><span>Month</span><b>3.217,00 ₺</b><em>+7%</em></div></div></div>
+        </div>
+        <div class="cwKolon">
+          <div class="cwModul"><h5>Milk</h5><p class="cwVeriYok">No data available to display.</p></div>
+          <div class="cwModul"><h5>Rumination <i>Sample data</i></h5><div class="cwGrafik">${cubuk}</div></div>
+        </div>
+        <div class="cwKolon">
+          <div class="cwModul"><h5>Reports</h5><ul class="cwRapor">${rapor.map(x => `<li>${x}</li>`).join('')}</ul><span class="cwTus">All Reports</span></div>
+          <div class="cwModul"><h5>Task Timeline</h5><div class="cwFiltre">Filter By Personnel ⌄</div></div>
+        </div>
+      </div></div>`;
+  }
+  // Sunucu listesi: görev varken kapalılar işaretlenir ve bildirilir
+  function sunucuCiz(s) {
+    const kutu = s.querySelector('.cwSunucular'); if (!kutu) return;
+    const G = tarayici.gorev;
+    const liste = G ? G.sunucular : SUNUCULAR.slice(0, 6).map(ad => ({ ad, acik: true }));
+    kutu.innerHTML = liste.map((x, i) => `<label class="cwSunucuSatir ${x.acik ? '' : 'kapali'}">${G ? `<input type="checkbox" data-s="${i}">` : ''}<i class="${x.acik ? 'yesil' : 'kirmizi'}"></i><span>${x.ad}</span><b>${x.acik ? 'Active' : 'Down'}</b></label>`).join('')
+      + (G ? '<button class="onay cwBildir">📤 Durumu bildir</button>' : '<small class="cwHepsi">All systems operational ✅</small>');
+    const b = kutu.querySelector('.cwBildir');
+    if (b) b.onclick = () => {
+      const sec = new Set([...kutu.querySelectorAll('[data-s]')].filter(c => c.checked).map(c => +c.dataset.s));
+      const dogru = G.sunucular.every((x, i) => sec.has(i) === !x.acik);
+      if (!dogru) { kutu.classList.remove('salla'); void kutu.offsetWidth; kutu.classList.add('salla'); Ses.hata(); bildir('❌ Yanlış! Kırmızı (Down) olanların hepsini, sadece onları işaretle.'); return; }
+      const bitti = G.bitti; tarayici.gorev = null; bildir('✅ Sunucu durumu IT ekibine bildirildi!', 'iyi'); bitti?.();
+    };
+  }
+  // Bilgisayar Mühendisi görevi: Chrome'dan cowealthy.net'e girip sunucuları kontrol et
+  GOREVLER.bilgisayar.push({
+    ad: 'cowealthy.net sunucularını kontrol et', em: '🌐', odul: 90,
+    kur: (el, bitti) => {
+      el.innerHTML = '<p class="mYazi">🌐 <b>Chrome</b>\'u aç, adres çubuğuna <b>cowealthy.net</b> yaz. Paneldeki <b>Server Status</b> kutusunda kapalı (🔴 Down) sunucuları işaretleyip bildir.</p><button class="onay chromeAcTus">🌐 Chrome\'u aç</button>';
+      el.querySelector('.chromeAcTus').onclick = () => {
+        const sunucular = karistir([...SUNUCULAR]).slice(0, 6).map(ad => ({ ad, acik: true }));
+        karistir([...sunucular.keys()]).slice(0, rnd(1, 3)).forEach(i => { sunucular[i].acik = false; });
+        chromeAc({ bitti, sunucular });
+      };
+    },
+  });
 
   // ---------- Claude ----------
   function claudeAc() {
