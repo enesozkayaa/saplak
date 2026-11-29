@@ -304,6 +304,30 @@ console.log('15) Ortak yazıcı (İK çıktı görevi)');
   kontrol(M7.o[0].para === 90 && (ozel.a || []).some(m => m.tip === 'ciktiAlindi'), 'çıktıyı alınca +90 ₺');
 }
 
+console.log('16) Muhasebe: Multinet yemek parası');
+{
+  gelen.length = 0; Object.keys(ozel).forEach(k => delete ozel[k]);
+  Motor.baslat(oy.map((p, i) => ({ ...p, rol: i === 0 ? 'muhasebe' : 'it' })), { sure: 300, huy: 'normal' }, cikis);
+  const M8 = Motor.M; M8.cikislar = []; M8.aciller = []; M8.telefonlar.clear(); Object.assign(M8.toplanti, { mailT: 1e9, basT: 1e9, sonT: 1e9 });
+  const otur = n => gonder(oy[n].id, { tip: 'ben', x: k(n).x, z: k(n).z, yaw: k(n).yaw, a: 0, c: 1 });
+  M8.t = 5; [0, 1, 2].forEach(otur);
+  const hepsi = M8.o.map(x => x.no);
+  gonder('a', { tip: 'multinet', kisiler: hepsi, tutar: 9500 });
+  kontrol(M8.o[0].para === Motor.MULTINET.iyi, `herkese 9500 ₺ → +${Motor.MULTINET.iyi} ₺`);
+  kontrol(hepsi.every(n => (ozel[oy[n].id] || []).some(m => m.tip === 'mailGeldi' && /Multinet/.test(m.konu) && /9.500/.test(m.metin))), 'herkese Multinet maili gitti');
+  gonder('a', { tip: 'multinet', kisiler: hepsi, tutar: 9500 });
+  kontrol(M8.o[0].para === Motor.MULTINET.iyi && (ozel.a || []).some(m => m.tip === 'olmaz'), 'hemen tekrar yatırılamaz (bekleme)');
+  M8.t += Motor.MULTINET.bekle + 1; [0, 1, 2].forEach(otur);
+  const p1 = M8.o[0].para; gonder('a', { tip: 'multinet', kisiler: hepsi, tutar: 9000 });
+  kontrol(M8.o[0].para - p1 === Motor.MULTINET.kotu, `yanlış tutar (9000) → sadece +${Motor.MULTINET.kotu} ₺`);
+  M8.t += Motor.MULTINET.bekle + 1; [0, 1, 2].forEach(otur);
+  const p2 = M8.o[0].para; gonder('a', { tip: 'multinet', kisiler: hepsi.slice(1), tutar: 9500 });
+  kontrol(M8.o[0].para - p2 === Motor.MULTINET.kotu, 'biri eksik seçilince az para');
+  M8.t += Motor.MULTINET.bekle + 1; [0, 1, 2].forEach(otur);
+  const p3 = M8.o[1].para; gonder('b', { tip: 'multinet', kisiler: hepsi, tutar: 9500 });
+  kontrol(M8.o[1].para === p3, 'muhasebeci olmayan yatıramaz');
+}
+
 Motor.durdur();
 console.log(hata ? `\n${hata} HATA` : '\nHepsi tamam ✔');
 process.exit(hata ? 1 : 0);

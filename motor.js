@@ -17,6 +17,7 @@ const Motor = (() => {
     sinirli: { otur: [4, 8], bak: [3.0, 5.0], don: 0.7 },
   };
   const TAHMIN_SURE = 12, DOKUNULMAZ = 10, SAPLAK_BEKLE = 4, AZAR_SURE = 10, CALISIYOR_SN = 7;
+  const MULTINET = { tutar: 9500, iyi: 130, kotu: 25, bekle: 15 };   // muhasebe: herkese kişi başı 9.500 ₺ yemek parası
   const YAZICI = { kagitKoy: 5, azami: 10, sure: 3 };   // ortak yazıcı: bir seferde 5 kağıt, en fazla 10, yazdırma 3 sn
   const TELEFON = { calma: 12, gorusme: 30, ilk: [20, 40], ara: [35, 70], odul: [100, 150], kotu: 20 };   // satışçının cep telefonu (sn / ₺)
   const ACIL_SURE = 50, ACIL_ODUL = 300, ACIL_CEZA = 150;   // acil iş: 50 sn içinde bitir → +300 ₺, bitiremezsen −150 ₺
@@ -250,6 +251,21 @@ const Motor = (() => {
         o.sonMail = M.t; o.sonCal = M.t;
         if (m.kime === 'patron') M.cevaplar.push({ t: M.t + 3 + Math.random() * 4, no, konu });
         else { const h = M.o[m.kime | 0]; if (!h || h.cikti || m.kime === no) return; kisiye(h.no, { tip: 'mailGeldi', kimden: no, konu, metin, dk }); }
+        break;
+      }
+      case 'multinet': {   // muhasebeci Multinet kartlarına yemek parası yatırır; seçilenlere e-posta gider
+        if (M.oyuncular[no].rol !== 'muhasebe' || !oturuyor(o) || o.azar || o.kovuldu) return;
+        if (M.t - (o.sonMultinet ?? -99) < MULTINET.bekle) return kisiye(no, { tip: 'olmaz', neden: 'Banka işlemi sürüyor, biraz bekle.' });
+        const aktifler = M.o.filter(x => !x.cikti).map(x => x.no);
+        const kisiler = [...new Set((Array.isArray(m.kisiler) ? m.kisiler : []).map(n => n | 0))].filter(n => aktifler.includes(n));
+        const tutar = Math.max(0, Math.min(1e6, Math.round(+m.tutar || 0)));
+        if (!kisiler.length || !tutar) return;
+        o.sonMultinet = M.t; o.sonCal = M.t;
+        const dogru = tutar === MULTINET.tutar && aktifler.every(n => kisiler.includes(n));
+        paraEkle(no, dogru ? MULTINET.iyi : MULTINET.kotu, dogru ? 'multinet' : 'multinetKotu');
+        const dk = Math.floor(OF.saatDk(Math.max(0, M.t), M.sure)), tl = n => Number(n).toLocaleString('tr-TR');
+        kisiler.forEach(k => kisiye(k, { tip: 'mailGeldi', kimden: no, konu: "🍽️ Multinet'leriniz yattı!", metin: `Merhaba,\nMultinet kartınıza ${tl(tutar)} ₺ yemek parası yüklendi.\nAfiyet olsun! 🥙\n\nMuhasebe`, dk }));
+        herkese({ tip: 'multinetYatti', no, tutar, sayi: kisiler.length });
         break;
       }
       case 'kagitKoy': {   // yazıcıya kağıt koy (yazıcının önünde, ayakta)
@@ -551,6 +567,6 @@ const Motor = (() => {
     if (M.o.filter(x => !x.cikti).length < 2 && !M.bitti) bitir();
   }
 
-  return { YAZICI, TELEFON, KOVMA_DK: 16 * 60 + 30, ACIL_SURE, ACIL_ODUL, ACIL_CEZA, KAHVE_SURE, KAHVE_CARPAN, baslat, durdur, girdi, cikis: cikisYap, get M() { return M; }, ODUL, AZAR_SURE, TAHMIN_SURE, kare: dt => M && kare(dt) };
+  return { MULTINET, YAZICI, TELEFON, KOVMA_DK: 16 * 60 + 30, ACIL_SURE, ACIL_ODUL, ACIL_CEZA, KAHVE_SURE, KAHVE_CARPAN, baslat, durdur, girdi, cikis: cikisYap, get M() { return M; }, ODUL, AZAR_SURE, TAHMIN_SURE, kare: dt => M && kare(dt) };
 })();
 if (typeof module !== 'undefined') module.exports = Motor;

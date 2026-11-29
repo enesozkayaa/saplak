@@ -315,6 +315,16 @@ b.kovuldu { color: #c8201a; font-size: 12px; }
 .tAltyazi { color: #fff; background: #000a; border-radius: 6px; padding: 6px 10px; font-weight: 800; font-size: 14px; min-height: 2.4em; }
 .tAlt { color: #9ab; font-size: 12px; font-weight: 800; text-align: center; }
 
+/* Multinet görevi */
+.multinet { display: grid; gap: 8px; }
+.mnBaslik { display: flex; justify-content: space-between; align-items: center; font-weight: 900; }
+.mnBaslik button { padding: 4px 10px; font-size: 12px; }
+.mnListe { display: grid; gap: 4px; background: #fff; border: 2px solid #d8e0ec; border-radius: 8px; padding: 6px; }
+.mnListe label { display: flex; align-items: center; gap: 6px; font-size: 14px; padding: 3px 4px; cursor: pointer; }
+.mnListe input { width: 18px; height: 18px; }
+.mnTutar { display: flex; align-items: center; gap: 6px; font-weight: 900; }
+.mnTutar input { width: 140px; }
+
 /* Yazıcı görevi */
 .yazdir { display: grid; gap: 10px; }
 .ydBelge { background: #fff; border: 2px solid #d8e0ec; border-radius: 8px; padding: 10px; font-size: 15px; }

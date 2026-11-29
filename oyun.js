@@ -5,7 +5,7 @@
 // =============================================================
 
 const Oyun = (() => {
-  const SURUM = 23;   // sw.js ONBELLEK numarasıyla aynı tut
+  const SURUM = 24;   // sw.js ONBELLEK numarasıyla aynı tut
   const $ = id => document.getElementById(id);
   const OF = Ofis, K = Karakter;
   const dokun = matchMedia('(pointer: coarse)').matches;
@@ -423,6 +423,8 @@ const Oyun = (() => {
         patron: () => ({ ad: O?.patronAd || 'Patron', eposta: O?.patronEposta || '' }),
         mailGonder: (kime, konu, metin) => eve({ tip: 'mail', kime, konu, metin }),
         yazdir: (belge, odul) => eve({ tip: 'yazdir', belge, odul }),
+        calisanlar: () => O ? O.oyuncular.filter(p => !O.cikti.has(p.no)).map(p => ({ no: p.no, ad: p.ad, eposta: O.eposta[p.no], ben: p.no === O.benNo })) : [],
+        multinet: (kisiler, tutar) => eve({ tip: 'multinet', kisiler, tutar }),
         yaziciKagit: () => O?.yazici?.kagit ?? 0,
         saatDk: () => (O ? Math.floor(OF.saatDk(Math.max(0, O.t), O.ayar.sure)) : 480),
         toplantiKisiler: () => O ? O.oyuncular.filter(p => !O.cikti.has(p.no)).map(p => ({ ad: p.ad, resim: resimler[p.kar], ben: p.no === O.benNo })) : [],
@@ -480,7 +482,7 @@ const Oyun = (() => {
       case 'para': {
         O.para = m.para; oyuncuCiz(); PC.paraGoster(m.para);
         const e = $('benimPara'); e.classList.remove('zipla'); void e.offsetWidth; e.classList.add('zipla');
-        const Y = { saplak: ['🖐️ Şaplak attın: +', 'iyi'], cakmadi: ['🤫 Çaktırmadın! Bonus: +', 'iyi'], bildin: ['🎯 Doğru bildin: +', 'iyi'], bilindi: ['😬 Seni bildi! Ceza: ', 'kotu'], yakalandi: ['🚨 Patron yakaladı! Ceza: ', 'kotu'], azar: ['😡 Maaşından kesildi: ', 'kotu'], toplanti: ['📹 Toplantıya katıldın, prim: +', 'iyi'], toplantiKacti: ['📹 Toplantıya katılmadın! Kesinti: ', 'kotu'], gorevKahve: ['☕ Kahveli görev (+%50): +', 'iyi'], acil: ['🚨 Acil işi yetiştirdin! Prim: +', 'iyi'], acilKacti: ['🚨 Acil işi yetiştiremedin! Kesinti: ', 'kotu'], kovuldu: ['🚫 Kovuldun! Paran sıfırlandı: ', 'kotu'], telefon: ['📱 Müşteri memnun, satış geldi: +', 'iyi'], cikti: ['🖨️ Çıktını aldın, görev tamam: +', 'iyi'], telefonKotu: ['📱 Müşteri pek memnun kalmadı: +', ''] }[m.neden];
+        const Y = { saplak: ['🖐️ Şaplak attın: +', 'iyi'], cakmadi: ['🤫 Çaktırmadın! Bonus: +', 'iyi'], bildin: ['🎯 Doğru bildin: +', 'iyi'], bilindi: ['😬 Seni bildi! Ceza: ', 'kotu'], yakalandi: ['🚨 Patron yakaladı! Ceza: ', 'kotu'], azar: ['😡 Maaşından kesildi: ', 'kotu'], toplanti: ['📹 Toplantıya katıldın, prim: +', 'iyi'], toplantiKacti: ['📹 Toplantıya katılmadın! Kesinti: ', 'kotu'], gorevKahve: ['☕ Kahveli görev (+%50): +', 'iyi'], acil: ['🚨 Acil işi yetiştirdin! Prim: +', 'iyi'], acilKacti: ['🚨 Acil işi yetiştiremedin! Kesinti: ', 'kotu'], kovuldu: ['🚫 Kovuldun! Paran sıfırlandı: ', 'kotu'], telefon: ['📱 Müşteri memnun, satış geldi: +', 'iyi'], cikti: ['🖨️ Çıktını aldın, görev tamam: +', 'iyi'], multinet: ['🍽️ Multinet\'ler doğru yattı, prim: +', 'iyi'], multinetKotu: ['🍽️ Multinet\'ler yanlış/eksik yattı, az prim: +', 'sari'], telefonKotu: ['📱 Müşteri pek memnun kalmadı: +', ''] }[m.neden];
         if (Y) akis(Y[0] + m.k + ' ₺', Y[1]);
         if (m.k < 0) Ses.kesinti(); else if (m.neden !== 'gorev') Ses.para();
         break;
@@ -541,6 +543,7 @@ const Oyun = (() => {
         break;
       case 'acilDuyuru': if (m.no !== O.benNo) akis(`🚨 Patron ${ad(m.no)}'a acil iş verdi!`, 'sari'); break;
       case 'telefon': telefonGeldi(m); break;
+      case 'multinetYatti': akis(`🍽️ ${ad(m.no)}, ${m.sayi} kişinin Multinet kartına ${Number(m.tutar).toLocaleString('tr-TR')} ₺ yatırdı!`, 'iyi'); break;
       // ---------- Ortak yazıcı ----------
       case 'yazici':
         O.yazici = { kagit: m.kagit, bekleyen: m.bekleyen };

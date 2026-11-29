@@ -234,7 +234,7 @@ const PC = (() => {
   // ---------- Patronun acil işi ----------
   let acil = null;   // { is, odul, bitis (performance.now ms) }
   function acilIs(sure, odul) {
-    const l = GOREVLER[rol];
+    const l = GOREVLER[rol].filter(g => !g.ozelOdeme);
     acil = { is: l[Math.floor(Math.random() * l.length)], odul, bitis: performance.now() + sure * 1000 };
     bildir(`🚨 Patrondan ACİL iş: ${acil.is.ad} (${sure} sn)`);
     if (aktif === null || aktif === 'posta') islerAc();
@@ -259,9 +259,8 @@ const PC = (() => {
   function claudeIsSec() { if (!claude.siradaki) { const l = CLAUDE_ISLER[rol]; claude.siradaki = l[Math.floor(Math.random() * l.length)]; } return claude.siradaki; }
   function isBitti(i) {
     const g = isler[i];
-    cb.gorevBitti?.(g.odul, g.ad);
-    Ses.para();
-    bildir(`✅ ${g.ad}: +${g.odul} ₺`, 'iyi');
+    if (!g.ozelOdeme) cb.gorevBitti?.(g.odul, g.ad);   // ozelOdeme: parayı oda sahibi kendisi hesaplar (ör. Multinet)
+    if (!g.ozelOdeme) { Ses.para(); bildir(`✅ ${g.ad}: +${g.odul} ₺`, 'iyi'); }
     isler[i] = null; isler[i] = yeniIs();
     setTimeout(islerAc, 700);
   }
@@ -358,6 +357,32 @@ const PC = (() => {
         const sunucular = karistir([...SUNUCULAR]).slice(0, 6).map(ad => ({ ad, acik: true }));
         karistir([...sunucular.keys()]).slice(0, rnd(1, 3)).forEach(i => { sunucular[i].acik = false; });
         chromeAc({ bitti, sunucular });
+      };
+    },
+  });
+
+  // ---------- Muhasebe: Multinet yemek parası ----------
+  const sayiOku = s => { let v = String(s || '').replace(/[₺\s]/g, '').replace(/tl$/i, ''); if (/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(v)) v = v.replace(/\./g, ''); return +v.replace(',', '.'); };
+  GOREVLER.muhasebe.push({
+    ad: "Multinet'lere yemek parası yatır", em: '🍽️', odul: 130, ozelOdeme: true,
+    kur: (el, bitti) => {
+      const kisiler = cb.calisanlar?.() || [];
+      el.innerHTML = `<p class="mYazi">💳 Ofisteki <b>herkesin</b> (sen dahil) Multinet kartına kişi başı <b>9.500 ₺</b> yemek parası yatır. Yatırınca herkese e-posta gider.</p>
+        <div class="multinet">
+          <div class="mnBaslik"><span>Çalışanlar</span><button class="mnHepsi">Hepsini seç</button></div>
+          <div class="mnListe">${kisiler.map(k => `<label><input type="checkbox" data-no="${k.no}"> <b>${kacis(k.ad)}${k.ben ? ' (sen)' : ''}</b> <small class="eposta">${kacis(k.eposta || '')}</small></label>`).join('')}</div>
+          <label class="mnTutar">Kişi başı tutar: <input class="cevap" inputmode="decimal" autocomplete="off" placeholder="0"> ₺</label>
+          <button class="onay mnYatir">💳 Yatır</button>
+        </div>`;
+      el.querySelector('.mnHepsi').onclick = () => { el.querySelectorAll('[data-no]').forEach(c => { c.checked = true; }); Ses.tik(); };
+      el.querySelector('.mnYatir').onclick = () => {
+        const secilen = [...el.querySelectorAll('[data-no]')].filter(c => c.checked).map(c => +c.dataset.no);
+        const tutar = sayiOku(el.querySelector('.mnTutar input').value);
+        if (!secilen.length) { bildir('✋ Kimseyi seçmedin.'); Ses.hata(); return; }
+        if (!(tutar > 0)) { bildir('✋ Tutarı yaz.'); Ses.hata(); return; }
+        cb.multinet?.(secilen, Math.round(tutar));
+        bildir(`💳 ${secilen.length} kişiye ${Math.round(tutar).toLocaleString('tr-TR')} ₺ yatırıldı.`, 'iyi');
+        bitti();
       };
     },
   });
