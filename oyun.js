@@ -5,7 +5,7 @@
 // =============================================================
 
 const Oyun = (() => {
-  const SURUM = 22;   // sw.js ONBELLEK numarasıyla aynı tut
+  const SURUM = 23;   // sw.js ONBELLEK numarasıyla aynı tut
   const $ = id => document.getElementById(id);
   const OF = Ofis, K = Karakter;
   const dokun = matchMedia('(pointer: coarse)').matches;
@@ -1004,8 +1004,12 @@ const Oyun = (() => {
     const gorunur = tau >= 0 && tau <= toplam && O.t < tSon;
     if (gorunur && !O.kurye) {
       const K2 = K.yap('kurye'); Sahne.scene.add(K2);
-      const kutu = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.18, 0.36), new THREE.MeshLambertMaterial({ color: 0xc81e28 }));
-      kutu.position.set(0, 1.05, 0.38); K2.add(kutu);
+      // kraft kağıdı paket kutusu, ortasında kırmızı Metin Usta bandı (kuryenin kırmızı hırkasından ayırt edilsin)
+      const kutu = new THREE.Group(); K2.add(kutu);
+      kutu.add(new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.18, 0.36), new THREE.MeshLambertMaterial({ color: 0xc89a5a })));
+      const bant = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.185, 0.365), new THREE.MeshLambertMaterial({ color: 0xc81e28 })); kutu.add(bant);
+      const ust = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.01, 0.14), new THREE.MeshLambertMaterial({ color: 0xffffff })); ust.position.y = 0.095; kutu.add(ust);
+      kutu.position.set(0, 1.3, 0.55);
       O.kurye = { K: K2, kutu, birakti: false, balon: null };
       Ses.zil();
     }
@@ -1020,7 +1024,16 @@ const Oyun = (() => {
         ku.K.position.set(p.x, 0, p.z); ku.K.rotation.y = p.yaw;
         // kolları kutuyu taşır gibi önde
         K.guncelle(ku.K, durum, dt, KURYE_HIZ);
-        if (!ku.birakti) { ku.K.userData.kolL.rotation.x = ku.K.userData.kolR.rotation.x = -1.2; }
+        if (!ku.birakti) {
+          const U = ku.K.userData;
+          U.kolL.rotation.x = U.kolR.rotation.x = -1.15; U.kolL.rotation.z = U.kolR.rotation.z = 0;
+          U.kolL.userData.dirsek.rotation.x = U.kolR.userData.dirsek.rotation.x = -0.35;   // dirsekler hafif bükük, kutuyu kavrar
+          // kutu tam iki elin arasında dursun: ellerin gerçek konumundan hesapla
+          ku.K.updateMatrixWorld(true);
+          const a = U.kolL.userData.el.getWorldPosition(new THREE.Vector3()), b = U.kolR.userData.el.getWorldPosition(new THREE.Vector3());
+          const orta = ku.K.worldToLocal(a.add(b).multiplyScalar(0.5));
+          ku.kutu.position.set(0, orta.y + 0.03, orta.z);
+        }
         if (!ku.birakti && tau >= gelis + 0.6) {
           ku.birakti = true; ku.kutu.visible = false;
           ku.balon = Sahne.baloncuk('Metin Usta Kebap! Afiyet olsun! 🥙'); 
