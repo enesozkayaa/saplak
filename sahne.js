@@ -191,6 +191,19 @@ const Sahne = (() => {
     yazici.cikti.visible = cikti > 0;
     yazici.isik.material.color.setHex(kagit > 0 ? 0x40d060 : 0xe83a2a);
   }
+  // 3D yazıcı: baskı sürerken kafa gezer, parça alttan yukarı büyür; hazırsa yeşil ışık yanıp söner
+  const baski = { parca: null, kafa: null, kol: null, isik: null, t: 0 };
+  function baskiGuncelle(durum, ilerleme, dt = 0) {
+    if (!baski.parca) return;
+    baski.t += dt;
+    const p = durum === 'hazir' ? 1 : durum === 'basiyor' ? Math.max(0.03, Math.min(1, ilerleme)) : 0;
+    baski.parca.visible = p > 0; baski.parca.scale.y = Math.max(0.03, p);
+    const yuk = 0.86 + 0.17 * p + 0.03;   // kafa parçanın hemen üstünde
+    baski.kol.position.y = yuk; baski.kafa.position.y = yuk;
+    if (durum === 'basiyor') { baski.kafa.position.x = 1.5 + Math.sin(baski.t * 7) * 0.11; baski.kol.position.z = baski.kafa.position.z = -6.08 + Math.cos(baski.t * 5.3) * 0.09; }
+    else { baski.kafa.position.x = 1.5; baski.kol.position.z = baski.kafa.position.z = -6.2; baski.kol.position.y = baski.kafa.position.y = 1.2; }
+    baski.isik.material.color.setHex(durum === 'basiyor' ? 0xff9a20 : durum === 'hazir' ? (Math.sin(baski.t * 8) > 0 ? 0x40e060 : 0x105020) : 0x5ab0ff);
+  }
   // Satışçının cep telefonu: masada klavyenin solunda; çalınca titrer ve ekranı yanar
   const masaGruplari = [];
   function telefonEkle(no) {
@@ -380,6 +393,25 @@ const Sahne = (() => {
     kutu(0.4, 0.02, 0.2, 0x2a2a30, -3.1, 0.76, -5.82);
     yazici.cikti = kutu(0.3, 0.012, 0.2, 0xffffff, -3.1, 0.776, -5.82, scene, false); yazici.cikti.visible = false;
     yazici.isik = new THREE.Mesh(kutuG(0.05, 0.02, 0.05), new THREE.MeshBasicMaterial({ color: 0x40d060 })); yazici.isik.position.set(-2.85, 1.0, -5.96); scene.add(yazici.isik);
+    // 3D yazıcı (kuzey, x 1.5): dolap + üstünde camlı kasa
+    kutu(1.1, 0.75, 0.65, 0x50555e, 1.5, 0.375, -6.075); kutu(1.12, 0.03, 0.67, 0x2a2d33, 1.5, 0.765, -6.075);
+    yaziPano('3D YAZICI', 1.5, 0.5, -5.745, 0, 0.7, 0.16, '#1c1f24', '#ffb24a');
+    const X3 = 1.5, Z3 = -6.08, Y3 = 0.78;
+    kutu(0.66, 0.05, 0.58, 0x1c1c22, X3, Y3 + 0.025, Z3); kutu(0.66, 0.05, 0.58, 0x1c1c22, X3, Y3 + 0.655, Z3);
+    for (const [dx, dz] of [[-0.31, -0.27], [0.31, -0.27], [-0.31, 0.27], [0.31, 0.27]]) kutu(0.04, 0.6, 0.04, 0x1c1c22, X3 + dx, Y3 + 0.34, Z3 + dz);
+    const cam = new THREE.MeshPhongMaterial({ color: 0xffb060, transparent: true, opacity: 0.16, shininess: 90, depthWrite: false });
+    kutu(0.6, 0.58, 0.52, cam, X3, Y3 + 0.34, Z3, scene, false);
+    kutu(0.44, 0.02, 0.38, 0x2a2a2a, X3, Y3 + 0.06, Z3);   // baskı tablası
+    baski.parca = new THREE.Group(); baski.parca.position.set(X3, Y3 + 0.07, Z3); scene.add(baski.parca);
+    const turuncu = lam(0xff7a1a);
+    silindir(0.09, 0.09, 0.17, turuncu, 0, 0.085, 0, baski.parca, 16);
+    for (let i = 0; i < 8; i++) { const d = kutu(0.05, 0.17, 0.04, turuncu, Math.cos(i * Math.PI / 4) * 0.1, 0.085, Math.sin(i * Math.PI / 4) * 0.1, baski.parca, false); d.rotation.y = -i * Math.PI / 4; }
+    silindir(0.03, 0.03, 0.172, 0x1c1c22, 0, 0.085, 0, baski.parca, 10);   // ortadaki delik
+    baski.parca.visible = false;
+    baski.kol = kutu(0.58, 0.025, 0.03, 0x9aa0a8, X3, 1.2, -6.2, scene, false);
+    baski.kafa = kutu(0.07, 0.06, 0.07, 0xd8dce2, X3, 1.2, -6.2, scene, false);
+    kutu(0.14, 0.07, 0.01, 0x0a0a10, X3 + 0.2, Y3 + 0.1, Z3 + 0.295, scene, false);   // ekran
+    baski.isik = new THREE.Mesh(kutuG(0.04, 0.04, 0.012), new THREE.MeshBasicMaterial({ color: 0x5ab0ff })); baski.isik.position.set(X3 + 0.2, Y3 + 0.1, Z3 + 0.302); scene.add(baski.isik);
   }
 
   // ---------- Etiketler, baloncuklar ----------
@@ -440,7 +472,7 @@ const Sahne = (() => {
   function temizle(o) { o.traverse?.(c => { if (c.material?.map) c.material.map.dispose(); }); }
 
   return {
-    kur, render, etiketYap, baloncuk, saatAyarla, yemekGoster, kapiAc, KAPI, isikAyarla, ayinElemani, telefonEkle, telefonKaldir, yaziciDurum, get kapiAci() { return kapiAci; }, spriteSil, sapEfekt, sarsinti, ekranCiz, temizle, RENKLER,
+    kur, render, etiketYap, baloncuk, saatAyarla, yemekGoster, kapiAc, KAPI, isikAyarla, ayinElemani, telefonEkle, telefonKaldir, yaziciDurum, baskiGuncelle, get kapiAci() { return kapiAci; }, spriteSil, sapEfekt, sarsinti, ekranCiz, temizle, RENKLER,
     get scene() { return scene; }, get camera() { return camera; }, get renderer() { return renderer; },
     get patronKoltuk() { return patronKoltuk; }, koltukG,
   };

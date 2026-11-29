@@ -183,6 +183,25 @@ const PC = (() => {
     g.durum = durum;
     if (aktif === 'yazdir') yazdirAc(j); else if (aktif === null) islerAc();
   }
+  // ---------- 3D yazıcı (Makine Mühendisi koyar, Mekanik çıkarır; biri yoksa diğeri ikisini de yapar) ----------
+  const ROL_AD = { makine: 'Makine Mühendisi', mekanik: 'Mekanik' };
+  function baskiBilgi() { const B = cb.baski?.(); return B && (rol === 'makine' || rol === 'mekanik') && (B.koyucu || B.alici) ? B : null; }
+  function baskiSatir() {
+    const B = baskiBilgi(); if (!B) return '';
+    let yazi, odul = '';
+    if (B.durum === 'bos') { if (rol === B.koyucu) { yazi = '<b>3D yazıcıda parça bas:</b> kalk, 3D yazıcıya git, E ile parçayı koy'; odul = `+${B.koyOdul + (rol === B.alici ? B.alOdul : 0)} ₺`; } else { yazi = `3D yazıcı boş — ${ROL_AD[B.koyucu]} parça koyunca, çıkan parçayı sen alacaksın`; odul = `+${B.alOdul} ₺`; } }
+    else if (B.durum === 'basiyor') yazi = `"${kacis(B.parca)}" basılıyor… <small class="sonSaat">⏳ bitiş ${dkYazi(B.bitDk)}</small>`;
+    else if (rol === B.alici) { yazi = `<b>"${kacis(B.parca)}" çıktı!</b> Kalk, 3D yazıcıya git, E ile parçayı al`; odul = `+${B.alOdul + (B.koyan === B.benNo ? B.koyOdul : 0)} ₺`; }
+    else yazi = `"${kacis(B.parca)}" çıktı, ${ROL_AD[B.alici]} alacak`;
+    return `<button class="isSatir baskiSatir" data-baski="1"><span class="isEm">🧊</span><span class="isAd">${yazi}</span><b>${odul}</b></button>`;
+  }
+  function baskiIpucu() {
+    const B = baskiBilgi(); if (!B) return '';
+    if (B.durum === 'bos') return rol === B.koyucu ? '🧊 Kalk (Boşluk), kuzey duvarındaki 3D yazıcıya git, E ile parçayı koy. Baskı 1 saat sürer.' : `🧊 Parçayı ${ROL_AD[B.koyucu]} koyacak. Baskı bitince sana e-posta gelir.`;
+    if (B.durum === 'basiyor') return `🧊 Baskının bitişi: ${dkYazi(B.bitDk)}. Bitince e-posta gelir.`;
+    return rol === B.alici ? '🧊 Kalk, 3D yazıcıya git ve E ile parçayı al!' : `🧊 Parçayı ${ROL_AD[B.alici]} alacak.`;
+  }
+  function baskiGuncelle() { if (pencereler?.querySelector('.islerP')) islerAc(); }
   function yaziciGuncelle() { if (aktif === 'yazdir' && isler[acikYazdir]?.yazdir) yazdirAc(acikYazdir); }
 
   function yeniIs() {
@@ -222,6 +241,7 @@ const PC = (() => {
     const ic = pencere('📋 İş Listesi', `
       <div class="isListe">
         ${acil ? `<button class="isSatir acilSatir" data-acil="1"><span class="isEm">🚨</span><span class="isAd"><b>ACİL:</b> ${acil.is.ad} <small class="acilSayac"></small></span><b>+${acil.odul} ₺</b></button>` : ''}
+        ${baskiSatir()}
         ${isler.map((g, i) => `<button class="isSatir" data-i="${i}"><span class="isEm">${g.em}</span><span class="isAd">${g.ad}${g.mail ? ` <small class="sonSaat">⏰ en geç ${dkYazi(g.sonDk)}</small>` : ''}${g.yazdir && g.durum !== 'bekliyor' ? ` <small class="sonSaat">${YAZDIR_DURUM[g.durum]}</small>` : ''}</span><b>+${g.odul} ₺</b></button>`).join('')}
         <button class="isSatir claudeIs" data-c="1"><span class="isEm claudeLogo">✻</span><span class="isAd">${cg ? (claude.hazir ? `Claude'un yazdığı ${kacis(cg)} hazır: gönder!` : claude.yaziyor ? `Claude ${kacis(cg)} yazıyor…` : `Claude'a ${kacis(cg)} yazdır`) : `Claude'a ${kacis(claudeIsSec())} yazdır`}</span><b>+${CLAUDE_ODUL} ₺</b></button>
       </div>
@@ -229,6 +249,7 @@ const PC = (() => {
     ic.querySelectorAll('[data-i]').forEach(b => { b.onclick = () => isBasla(+b.dataset.i); });
     ic.querySelector('[data-c]').onclick = () => claudeAc();
     const a = ic.querySelector('[data-acil]'); if (a) a.onclick = acilBasla;
+    const b3 = ic.querySelector('[data-baski]'); if (b3) b3.onclick = () => bildir(baskiIpucu());
     acilSayacCiz();
   }
   // ---------- Patronun acil işi ----------
@@ -512,7 +533,7 @@ const PC = (() => {
       k.innerHTML = `<div class="molaEm">🚫📦</div><b>Kovuldun!</b><span>${kacis(patronAd)} seni işten kovdu. Hesabın kapatıldı, paran sıfırlandı.</span><small>Gün sonuna kadar para kazanamazsın… ama ofiste dolaşmaya devam edebilirsin 😏</small>`;
       kok.appendChild(k);
     },
-    yazdirDurum, yaziciGuncelle, mailAl: m => mailEkle(m), acilIs, acilBitti, toplantiDavet, toplantiBasladi, toplantiKatildi, toplantiDustu, toplantiBitti, get toplantida() { return toplanti.durum === 'katildi'; },
+    yazdirDurum, yaziciGuncelle, baskiGuncelle, mailAl: m => mailEkle(m), acilIs, acilBitti, toplantiDavet, toplantiBasladi, toplantiKatildi, toplantiDustu, toplantiBitti, get toplantida() { return toplanti.durum === 'katildi'; },
     mola, kur, kare, paraGoster, saatCiz, bildir, ROLLER,
     get claudeYaziyor() { return claude.yaziyor; },
     aktiflikFn(f) { aktifMi = f; },

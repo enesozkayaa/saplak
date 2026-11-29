@@ -23,6 +23,8 @@ const Ofis = (() => {
   const KAHVE = { x: 7.2, z: -4.95, menzil: 1.1 };
   // Yazıcının önü (kuzey duvarı, x -3.1): burada E ile kağıt konur / çıktı alınır
   const YAZICI = { x: -3.1, z: -5.3, menzil: 1.2 };
+  // 3D yazıcının önü (kuzey duvarı, x 1.5): Makine Mühendisi parça koyar, Mekanik çıkarır
+  const YAZICI3D = { x: 1.5, z: -5.25, menzil: 1.2 };
 
   // Patron: masası batı duvarında; koltuğunda bize (masaya) sırtı dönük oturur.
   const PATRON = {
@@ -49,6 +51,7 @@ const Ofis = (() => {
     { x1: -8.9, x2: -8.3, z1: -6.4, z2: -4.9, ad: 'saksi2' },
     { x1: 2.2, x2: 2.8, z1: 5.9, z2: 6.4, ad: 'sebil' },
     { x1: -3.6, x2: -2.6, z1: -6.4, z2: -5.9, ad: 'yazici' },
+    { x1: 0.95, x2: 2.05, z1: -6.4, z2: -5.75, ad: 'yazici3d' },
   ];
   const GOVDE_R = 0.32;
 
@@ -159,6 +162,6 @@ const Ofis = (() => {
 
   const aciFark =(a, b) => { let d = b - a; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return d; };
 
-  return { MESAI, saatDk, dkdenT, molaMi, ODA, MASA, KOLTUKLAR, kalkYeri, SANDALYE_R, KAHVE, YAZICI, PATRON, KUTULAR, GOVDE_R, it, yol, devriye, gorunur, gorur, arkasinda, SAPLAK_MENZIL, aciFark, DUGUMLER };
+  return { MESAI, saatDk, dkdenT, molaMi, ODA, MASA, KOLTUKLAR, kalkYeri, SANDALYE_R, KAHVE, YAZICI, YAZICI3D, PATRON, KUTULAR, GOVDE_R, it, yol, devriye, gorunur, gorur, arkasinda, SAPLAK_MENZIL, aciFark, DUGUMLER };
 })();
 if (typeof module !== 'undefined') module.exports = Ofis;

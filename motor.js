@@ -17,6 +17,8 @@ const Motor = (() => {
     sinirli: { otur: [4, 8], bak: [3.0, 5.0], don: 0.7 },
   };
   const TAHMIN_SURE = 12, DOKUNULMAZ = 10, SAPLAK_BEKLE = 4, AZAR_SURE = 10, CALISIYOR_SN = 7;
+  // 3D yazıcı: Makine Mühendisi parçayı koyar (yoksa Mekanik), 1 oyun saati basar, Mekanik çıkarır (yoksa Makine Mühendisi)
+  const BASKI = { koyOdul: 110, alOdul: 90, sureDk: 60, bekle: 4, PARCALAR: ['Sütölçer gövdesi', 'Fan pervanesi', 'Küpe aplikatörü', 'Dişli çark', 'Sensör kapağı', 'Montaj braketi', 'Hortum rakoru', 'Pompa kapağı'] };
   const MULTINET = { tutar: 9500, iyi: 130, kotu: 25, bekle: 15 };   // muhasebe: herkese kişi başı 9.500 ₺ yemek parası
   const YAZICI = { kagitKoy: 5, azami: 10, sure: 3 };   // ortak yazıcı: bir seferde 5 kağıt, en fazla 10, yazdırma 3 sn
   const TELEFON = { calma: 12, gorusme: 30, ilk: [20, 40], ara: [35, 70], odul: [100, 150], kotu: 20 };   // satışçının cep telefonu (sn / ₺)
@@ -51,6 +53,7 @@ const Motor = (() => {
       toplanti: toplantiPlanla(ayar.sure),
     };
     M.cevaplar = [];
+    M.baski = { durum: 'bos', koyan: -1, parca: '', basT: 0, bitT: 0, sonT: -99 };   // 3D yazıcı
     // İş Geliştirme / Satış elemanlarının cep telefonu ara sıra çalar
     M.yazici = { kagit: 0, isler: [], ciktilar: [] };   // isler: yazdırılanlar, ciktilar: alınmayı bekleyenler
     M.telefonlar = new Map();
@@ -58,6 +61,7 @@ const Motor = (() => {
     M.cikislar = cikisPlanla(ayar.sure);   // patronun odadan çıkacağı anlar (oyun saniyesi)
     M.aciller = acilPlanla(ayar.sure, oyuncular.length);
     herkese({ tip: 'basla', oyuncular: M.oyuncular, ayar, t: M.t });
+    baskiYay();
     sonGercek = Date.now();
     // Arka planda kalan sekmede setInterval yavaşlar; Worker zamanlayıcısı yavaşlamaz
     try {
@@ -133,6 +137,25 @@ const Motor = (() => {
     const Y = M.yazici; let degisti = false;
     Y.isler = Y.isler.filter(i => { if (M.t < i.hazirT) return true; Y.ciktilar.push(i); kisiye(i.no, { tip: 'ciktiHazir', belge: i.belge }); degisti = true; return false; });
     if (degisti) yaziciYay();
+  }
+  // ---------- 3D yazıcı (Makine Mühendisi + Mekanik ortak görevi) ----------
+  const baskiYakin = o => !oturuyor(o) && Math.hypot(o.x - OF.YAZICI3D.x, o.z - OF.YAZICI3D.z) <= OF.YAZICI3D.menzil + 0.6;
+  const rolVar = r => M.o.some(x => !x.cikti && !x.kovuldu && M.oyuncular[x.no]?.rol === r);
+  // kim koyar, kim alır: makine yoksa mekanik koyar; mekanik yoksa makine alır
+  const baskiKoyucu = () => rolVar('makine') ? 'makine' : rolVar('mekanik') ? 'mekanik' : null;
+  const baskiAlici = () => rolVar('mekanik') ? 'mekanik' : rolVar('makine') ? 'makine' : null;
+  function baskiYay() { const B = M.baski; herkese({ tip: 'baski', durum: B.durum, koyan: B.koyan, parca: B.parca, basT: B.basT, bitT: B.bitT, koyucu: baskiKoyucu(), alici: baskiAlici() }); }
+  function baskiKare() {
+    const B = M.baski; if (B.durum !== 'basiyor' || M.t < B.bitT) return;
+    B.durum = 'hazir';
+    const dk = Math.floor(OF.saatDk(M.t, M.sure)), alici = baskiAlici();
+    const kime = M.o.filter(x => !x.cikti && ['makine', 'mekanik'].includes(M.oyuncular[x.no]?.rol));
+    kime.forEach(x => kisiye(x.no, { tip: 'mailGeldi', kimden: 'baski', konu: `🧊 3D parça çıktı: ${B.parca}`, metin: `Merhaba,
+"${B.parca}" baskısı bitti, parça 3D yazıcıda bekliyor.
+${alici === 'mekanik' ? 'Mekanik' : 'Makine Mühendisi'} yazıcıya gidip parçayı alsın.
+
+— 3D Yazıcı (Atölye)`, dk }));
+    herkese({ tip: 'baskiBitti', parca: B.parca }); baskiYay();
   }
   function telefonKare() {
     M.telefonlar.forEach((T, no) => {
@@ -268,6 +291,31 @@ const Motor = (() => {
         herkese({ tip: 'multinetYatti', no, tutar, sayi: kisiler.length });
         break;
       }
+      case 'baski3d': {   // 3D yazıcının önünde E: parça koy (baskı başlat) ya da çıkan parçayı al
+        if (!baskiYakin(o) || o.azar || o.kovuldu) return kisiye(no, { tip: 'olmaz', neden: '3D yazıcının önüne gitmen lazım.' });
+        const B = M.baski, rol = M.oyuncular[no].rol;
+        if (B.durum === 'bos') {
+          const koyucu = baskiKoyucu();
+          if (rol !== koyucu) return kisiye(no, { tip: 'olmaz', neden: koyucu === 'makine' ? 'Parçayı Makine Mühendisi koyar.' : 'Bu makineyi Makine Mühendisi ve Mekanik kullanır.' });
+          if (M.t - B.sonT < BASKI.bekle) return kisiye(no, { tip: 'olmaz', neden: 'Yazıcı soğuyor, biraz bekle.' });
+          const simdi = OF.saatDk(Math.max(0, M.t), M.sure);
+          Object.assign(B, { durum: 'basiyor', koyan: no, parca: BASKI.PARCALAR[Math.floor(Math.random() * BASKI.PARCALAR.length)], basT: Math.max(0, M.t), bitT: OF.dkdenT(simdi + BASKI.sureDk, M.sure) });
+          o.sonCal = M.t;
+          kisiye(no, { tip: 'baskiBasladi', parca: B.parca, bitDk: Math.round(simdi + BASKI.sureDk) }); baskiYay();
+        } else if (B.durum === 'basiyor') {
+          return kisiye(no, { tip: 'olmaz', neden: `Baskı sürüyor: "${B.parca}". Bitince bilgisayarına e-posta gelecek.` });
+        } else {
+          const alici = baskiAlici();
+          if (rol !== alici) return kisiye(no, { tip: 'olmaz', neden: alici === 'mekanik' ? 'Parçayı Mekanik çıkarır.' : 'Parçayı Makine Mühendisi alır.' });
+          o.sonCal = M.t;
+          const koyan = B.koyan;
+          if (koyan >= 0 && M.o[koyan] && !M.o[koyan].cikti) paraEkle(koyan, BASKI.koyOdul, 'baskiKoy');
+          paraEkle(no, BASKI.alOdul, 'baskiAl');
+          herkese({ tip: 'baskiAlindi', alan: no, koyan, parca: B.parca });
+          Object.assign(B, { durum: 'bos', koyan: -1, parca: '', sonT: M.t }); baskiYay();
+        }
+        break;
+      }
       case 'kagitKoy': {   // yazıcıya kağıt koy (yazıcının önünde, ayakta)
         if (!yaziciYakin(o) || o.azar) return kisiye(no, { tip: 'olmaz', neden: 'Yazıcının önüne gitmen lazım.' });
         const Y = M.yazici; if (Y.kagit >= YAZICI.azami) return kisiye(no, { tip: 'olmaz', neden: 'Yazıcının kağıt haznesi dolu.' });
@@ -386,7 +434,7 @@ const Motor = (() => {
     M.azarSira = M.azarSira.filter(n => n !== no);
     if (M.toplanti) M.toplanti.katilan.delete(no);
     kisiye(no, { tip: 'para', para: 0, k: -eski, neden: 'kovuldu' });
-    herkese({ tip: 'kovuldu', no, neden });
+    herkese({ tip: 'kovuldu', no, neden }); baskiYay();
   }
   function uyariVer(no, neden) {
     const o = M.o[no]; if (o.azar || o.kovuldu) return;
@@ -540,7 +588,7 @@ const Motor = (() => {
   // ---------- Ana döngü ----------
   function kare(dt) {
     M.t += dt;
-    if (M.t >= 0) { patronKare(dt); supheKare(dt); toplantiKare(); acilKare(); cevapKare(); telefonKare(); yaziciKare(); }
+    if (M.t >= 0) { patronKare(dt); supheKare(dt); toplantiKare(); acilKare(); cevapKare(); telefonKare(); yaziciKare(); baskiKare(); }
     M.tahminler.forEach((T, h) => { if (M.t >= T.bitis) tahminBitir(h, null); });
     if (M.t - M.sonYay >= 0.1) {
       M.sonYay = M.t;
@@ -563,10 +611,10 @@ const Motor = (() => {
     const o = M.o[no]; o.cikti = true; o.azar = false;
     M.azarSira = M.azarSira.filter(n => n !== no);
     M.tahminler.delete(no);
-    herkese({ tip: 'cikti', no });
+    herkese({ tip: 'cikti', no }); baskiYay();
     if (M.o.filter(x => !x.cikti).length < 2 && !M.bitti) bitir();
   }
 
-  return { MULTINET, YAZICI, TELEFON, KOVMA_DK: 16 * 60 + 30, ACIL_SURE, ACIL_ODUL, ACIL_CEZA, KAHVE_SURE, KAHVE_CARPAN, baslat, durdur, girdi, cikis: cikisYap, get M() { return M; }, ODUL, AZAR_SURE, TAHMIN_SURE, kare: dt => M && kare(dt) };
+  return { BASKI, MULTINET, YAZICI, TELEFON, KOVMA_DK: 16 * 60 + 30, ACIL_SURE, ACIL_ODUL, ACIL_CEZA, KAHVE_SURE, KAHVE_CARPAN, baslat, durdur, girdi, cikis: cikisYap, get M() { return M; }, ODUL, AZAR_SURE, TAHMIN_SURE, kare: dt => M && kare(dt) };
 })();
 if (typeof module !== 'undefined') module.exports = Motor;

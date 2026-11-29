@@ -328,6 +328,46 @@ console.log('16) Muhasebe: Multinet yemek parası');
   kontrol(M8.o[1].para === p3, 'muhasebeci olmayan yatıramaz');
 }
 
+console.log('17) 3D yazıcı (Makine Mühendisi koyar, Mekanik çıkarır)');
+{
+  const kur = roller => {
+    gelen.length = 0; Object.keys(ozel).forEach(k => delete ozel[k]);
+    Motor.baslat(oy.map((p, i) => ({ ...p, rol: roller[i] })), { sure: 300, huy: 'normal' }, cikis);
+    const M9 = Motor.M; M9.cikislar = []; M9.aciller = []; M9.telefonlar.clear(); Object.assign(M9.toplanti, { mailT: 1e9, basT: 1e9, sonT: 1e9 });
+    M9.t = 5; [0, 1, 2].forEach(n => gonder(oy[n].id, { tip: 'ben', x: k(n).x, z: k(n).z, yaw: k(n).yaw, a: 0, c: 1 }));
+    return M9;
+  };
+  const yaziciya = n => gonder(oy[n].id, { tip: 'ben', x: O.YAZICI3D.x, z: O.YAZICI3D.z, yaw: Math.PI, a: 2 });
+  const bitir3 = M9 => { M9.t = M9.baski.bitT + 0.05; Motor.kare(0.05); };
+  // a) makine + mekanik
+  let M9 = kur(['makine', 'mekanik', 'it']);
+  gonder('a', { tip: 'baski3d' });
+  kontrol(M9.baski.durum === 'bos', 'masadayken parça konamaz');
+  yaziciya(1); gonder('b', { tip: 'baski3d' });
+  kontrol(M9.baski.durum === 'bos' && (ozel.b || []).some(m => m.tip === 'olmaz'), 'makine mühendisi varken mekanik parça koyamaz');
+  yaziciya(0); gonder('a', { tip: 'baski3d' });
+  const saat = O.saatDk(M9.baski.bitT, 300) - O.saatDk(M9.baski.basT, 300);
+  kontrol(M9.baski.durum === 'basiyor' && Math.abs(saat - 60) < 0.5, `makine mühendisi parçayı koydu, baskı 1 saat (${saat.toFixed(1)} dk)`);
+  gonder('b', { tip: 'baski3d' });
+  kontrol(M9.baski.durum === 'basiyor', 'baskı bitmeden parça alınamaz');
+  bitir3(M9);
+  const mailAlan = n => (ozel[oy[n].id] || []).some(m => m.tip === 'mailGeldi' && m.kimden === 'baski');
+  kontrol(M9.baski.durum === 'hazir' && mailAlan(0) && mailAlan(1) && !mailAlan(2), 'parça çıktı: makine ve mekaniğe e-posta gitti (IT almadı)');
+  gonder('a', { tip: 'baski3d' });
+  kontrol(M9.baski.durum === 'hazir', 'mekanik varken makine mühendisi parçayı alamaz');
+  gonder('b', { tip: 'baski3d' });
+  kontrol(M9.baski.durum === 'bos' && M9.o[0].para === Motor.BASKI.koyOdul && M9.o[1].para === Motor.BASKI.alOdul, `mekanik aldı: koyan +${Motor.BASKI.koyOdul}, alan +${Motor.BASKI.alOdul}`);
+  // b) sadece makine mühendisi
+  M9 = kur(['makine', 'it', 'it']); yaziciya(0); gonder('a', { tip: 'baski3d' }); bitir3(M9); gonder('a', { tip: 'baski3d' });
+  kontrol(M9.o[0].para === Motor.BASKI.koyOdul + Motor.BASKI.alOdul, 'mekanik yoksa makine mühendisi hem koyar hem alır');
+  // c) sadece mekanik
+  M9 = kur(['it', 'mekanik', 'it']); yaziciya(1); gonder('b', { tip: 'baski3d' }); bitir3(M9); gonder('b', { tip: 'baski3d' });
+  kontrol(M9.o[1].para === Motor.BASKI.koyOdul + Motor.BASKI.alOdul, 'makine mühendisi yoksa mekanik hem koyar hem alır');
+  // d) ikisi de yok
+  M9 = kur(['it', 'satis', 'ik']); yaziciya(0); gonder('a', { tip: 'baski3d' });
+  kontrol(M9.baski.durum === 'bos', 'başka meslekler 3D yazıcıyı kullanamaz');
+}
+
 Motor.durdur();
 console.log(hata ? `\n${hata} HATA` : '\nHepsi tamam ✔');
 process.exit(hata ? 1 : 0);
