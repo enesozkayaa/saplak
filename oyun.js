@@ -5,7 +5,7 @@
 // =============================================================
 
 const Oyun = (() => {
-  const SURUM = 16;   // sw.js ONBELLEK numarasıyla aynı tut
+  const SURUM = 17;   // sw.js ONBELLEK numarasıyla aynı tut
   const $ = id => document.getElementById(id);
   const OF = Ofis, K = Karakter;
   const dokun = matchMedia('(pointer: coarse)').matches;
@@ -56,6 +56,15 @@ const Oyun = (() => {
 
   // ---------- Karakter resimleri (bekleme odası için bir kez çizilir) ----------
   const resimler = [];
+  // Kamerayı karaktere göre ayarla: boyu ne olursa olsun baştan ayağa, kenarlarda küçük bir boşlukla sığar
+  function karakteriCercevele(g, cam) {
+    g.updateMatrixWorld(true);
+    const kutu = new THREE.Box3().setFromObject(g), boyut = new THREE.Vector3(), merkez = new THREE.Vector3();
+    kutu.getSize(boyut); kutu.getCenter(merkez);
+    const tan = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2));
+    const uzak = Math.max((boyut.y / 2) * 1.1 / tan, (boyut.x / 2) * 1.15 / (tan * cam.aspect));
+    cam.position.set(merkez.x, merkez.y, kutu.max.z + uzak); cam.lookAt(merkez.x, merkez.y, merkez.z);
+  }
   (function resimCiz() {
     try {
       const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
@@ -64,7 +73,7 @@ const Oyun = (() => {
       const cam = new THREE.PerspectiveCamera(30, 0.8, 0.1, 20);
       K.TIPLER.forEach((t, i) => {
         const g = K.yap(i); g.rotation.y = 0.35; sc.add(g);
-        const boy = t.boy || 1; cam.position.set(0, 1.55 * boy, 3.1); cam.lookAt(0, 1.15 * boy, 0);
+        karakteriCercevele(g, cam);
         r.render(sc, cam); resimler[i] = r.domElement.toDataURL(); sc.remove(g);
       });
       r.dispose();
@@ -80,9 +89,9 @@ const Oyun = (() => {
         const sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight(0xffffff, 0x8899aa, 1.4)); const d = new THREE.DirectionalLight(0xffffff, 1.2); d.position.set(2, 3, 4); sc.add(d);
         onizCizici = { r, sc, cam: new THREE.PerspectiveCamera(30, 0.8, 0.1, 20) };
       }
-      const { r, sc, cam } = onizCizici, boy = K.TIPLER[kar].boy || 1;
+      const { r, sc, cam } = onizCizici;
       const g = K.yap(kar, giy); g.rotation.y = 0.35; sc.add(g);
-      cam.position.set(0, 1.25 * boy, 3.6); cam.lookAt(0, 0.95 * boy, 0);
+      karakteriCercevele(g, cam);
       r.render(sc, cam); const url = r.domElement.toDataURL(); sc.remove(g);
       return url;
     } catch (e) { return resimler[kar] || ''; }
@@ -370,7 +379,7 @@ const Oyun = (() => {
   function oyunKur(m) {
     oyunTemizle();
     const benNo = m.oyuncular.findIndex(p => p.id === benimId());
-    O = { oyuncular: m.oyuncular, ayar: m.ayar, benNo, t: m.t, govdeler: new Map(), ben: null, para: 0, suphe: 0, uyari: {}, cikti: new Set(), azardaki: null, tahmin: null, bitti: false, sonGonder: 0, sonEtkinlik: -99, adimT: 0, saplakBekle: 0, kalkHazir: 0, arkaHazir: 0 };
+    O = { oyuncular: m.oyuncular, ayar: m.ayar, benNo, t: m.t, govdeler: new Map(), ben: null, para: 0, suphe: 0, uyari: {}, cikti: new Set(), kovulan: new Set(), azardaki: null, tahmin: null, bitti: false, sonGonder: 0, sonEtkinlik: -99, adimT: 0, saplakBekle: 0, kalkHazir: 0, arkaHazir: 0 };
     m.oyuncular.forEach(p => {
       const k = OF.KOLTUKLAR[p.koltuk];
       const g = K.yap(p.kar, p.giy); g.position.set(k.x, 0, k.z); g.rotation.y = k.yaw; Sahne.scene.add(g);
@@ -430,7 +439,7 @@ const Oyun = (() => {
     if (!O) return;
     $('oyuncuTablo').innerHTML = O.oyuncular.map(p => {
       const u = O.uyari[p.no] || 0;
-      return `<li class="${p.no === O.benNo ? 'ben' : ''} ${O.cikti.has(p.no) ? 'cikti' : ''}" style="--r:${renkHex(p.no)}"><span><i></i>${K.TIPLER[p.kar].em} ${kacis(p.ad)}</span><span>${O.azardaki === p.no ? '😡' : ''}${'⚠️'.repeat(u)}</span></li>`;
+      return `<li class="${p.no === O.benNo ? 'ben' : ''} ${O.cikti.has(p.no) ? 'cikti' : ''}" style="--r:${renkHex(p.no)}"><span><i></i>${K.TIPLER[p.kar].em} ${kacis(p.ad)}</span><span>${O.kovulan.has(p.no) ? '🚫' : ''}${O.azardaki === p.no ? '😡' : ''}${'⚠️'.repeat(u)}</span></li>`;
     }).join('');
     $('benimPara').textContent = (O.para < 0 ? '−' : '') + Math.abs(O.para) + ' ₺';
     $('benimPara').classList.toggle('eksi', O.para < 0);
@@ -458,7 +467,7 @@ const Oyun = (() => {
       case 'para': {
         O.para = m.para; oyuncuCiz(); PC.paraGoster(m.para);
         const e = $('benimPara'); e.classList.remove('zipla'); void e.offsetWidth; e.classList.add('zipla');
-        const Y = { saplak: ['🖐️ Şaplak attın: +', 'iyi'], cakmadi: ['🤫 Çaktırmadın! Bonus: +', 'iyi'], bildin: ['🎯 Doğru bildin: +', 'iyi'], bilindi: ['😬 Seni bildi! Ceza: ', 'kotu'], yakalandi: ['🚨 Patron yakaladı! Ceza: ', 'kotu'], azar: ['😡 Maaşından kesildi: ', 'kotu'], toplanti: ['📹 Toplantıya katıldın, prim: +', 'iyi'], toplantiKacti: ['📹 Toplantıya katılmadın! Kesinti: ', 'kotu'], gorevKahve: ['☕ Kahveli görev (+%50): +', 'iyi'], acil: ['🚨 Acil işi yetiştirdin! Prim: +', 'iyi'], acilKacti: ['🚨 Acil işi yetiştiremedin! Kesinti: ', 'kotu'] }[m.neden];
+        const Y = { saplak: ['🖐️ Şaplak attın: +', 'iyi'], cakmadi: ['🤫 Çaktırmadın! Bonus: +', 'iyi'], bildin: ['🎯 Doğru bildin: +', 'iyi'], bilindi: ['😬 Seni bildi! Ceza: ', 'kotu'], yakalandi: ['🚨 Patron yakaladı! Ceza: ', 'kotu'], azar: ['😡 Maaşından kesildi: ', 'kotu'], toplanti: ['📹 Toplantıya katıldın, prim: +', 'iyi'], toplantiKacti: ['📹 Toplantıya katılmadın! Kesinti: ', 'kotu'], gorevKahve: ['☕ Kahveli görev (+%50): +', 'iyi'], acil: ['🚨 Acil işi yetiştirdin! Prim: +', 'iyi'], acilKacti: ['🚨 Acil işi yetiştiremedin! Kesinti: ', 'kotu'], kovuldu: ['🚫 Kovuldun! Paran sıfırlandı: ', 'kotu'] }[m.neden];
         if (Y) akis(Y[0] + m.k + ' ₺', Y[1]);
         if (m.k < 0) Ses.kesinti(); else if (m.neden !== 'gorev') Ses.para();
         break;
@@ -518,6 +527,17 @@ const Oyun = (() => {
         Ses.uyari();
         break;
       case 'acilDuyuru': if (m.no !== O.benNo) akis(`🚨 Patron ${ad(m.no)}'a acil iş verdi!`, 'sari'); break;
+      case 'kovuldu': {   // 16:30'dan sonra uyarı → işten kovuldu
+        O.kovulan.add(m.no); O.uyari[m.no] = 0;
+        const benim = m.no === O.benNo;
+        buyuk(`🚫 ${benim ? 'KOVULDUN!' : ad(m.no) + ' İŞTEN KOVULDU!'}`, `${ad(m.no)}, ${O.patronAd} tarafından işten kovuldu. Kazandığı para sıfırlandı!`, 4200);
+        akis(`🚫 ${ad(m.no)}, ${O.patronAd} tarafından işten kovuldu!`, 'kotu');
+        const pa = O.patron; Sahne.spriteSil(pa.balon); pa.balon = Sahne.baloncuk(benim ? 'Kovuldun! Eşyalarını topla!' : `${ad(m.no)}, kovuldun! Eşyalarını topla!`); pa.balonT = 3;
+        Ses.hey(); Ses.kovuldu();
+        if (benim) PC.kovuldu(O.patronAd);
+        oyuncuCiz();
+        break;
+      }
       case 'mailGeldi': {
         const kimden = m.kimden === 'patron' ? { ad: O.patronAd, eposta: O.patronEposta } : { ad: ad(m.kimden), eposta: O.eposta[m.kimden] };
         PC.mailAl({ kimden: kimden.ad, eposta: kimden.eposta, konu: m.konu, metin: m.metin, dk: m.dk });
@@ -1066,7 +1086,7 @@ const Oyun = (() => {
     $('oduller').innerHTML += terfi.map(t => `<div class="odul terfi">${t.yukari ? '🎉' : '📉'} <b>${t.yukari ? 'Terfi!' : 'Rütbe düştü'}</b>${kacis(ad(t.s.no))}: ${t.eski} → ${t.yeni}</div>`).join('');
     $('sonucTablo').innerHTML = '<tr><th>Çalışan</th><th>Ünvan</th><th>Para</th><th>🖐️ Attı</th><th>🥴 Yedi</th><th>💼 İş</th><th>⚠️</th></tr>' + sira.map(s => {
       const p = O.oyuncular[s.no];
-      return `<tr class="${s.no === O.benNo ? 'ben' : ''}"><td class="ad" style="--r:${renkHex(s.no)}">${K.TIPLER[p.kar].em} ${kacis(p.ad)}${s.cikti ? ' 🚪' : ''}</td><td><small>🎖️ ${s.unvan}</small></td><td class="para">${s.para} ₺</td><td>${s.ist.saplak}</td><td>${s.ist.yedi}</td><td>${s.ist.gorev}</td><td>${s.ist.uyari}</td></tr>`;
+      return `<tr class="${s.no === O.benNo ? 'ben' : ''}"><td class="ad" style="--r:${renkHex(s.no)}">${K.TIPLER[p.kar].em} ${kacis(p.ad)}${s.cikti ? ' 🚪' : ''}${s.kovuldu ? ' <b class="kovuldu">🚫 Kovuldu</b>' : ''}</td><td><small>🎖️ ${s.unvan}</small></td><td class="para">${s.para} ₺</td><td>${s.ist.saplak}</td><td>${s.ist.yedi}</td><td>${s.ist.gorev}</td><td>${s.ist.uyari}</td></tr>`;
     }).join('');
     // oda sahibi: kariyeri ve ayın elemanını kaydedip herkese duyurur
     if (yonetici()) {

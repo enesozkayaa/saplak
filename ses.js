@@ -139,6 +139,8 @@ const Ses = (() => {
       gurultu(0.8, 0.08 * k, 2500, 'bandpass', 0.6, 3, 1800, 0.1);
       sesli(150, 400, 800, 0.15, 0.06 * k, 1.6, 130);
     },
+    // kovuldu: üzgün trombon "vah vah vah vaaah"
+    kovuldu() { [392, 370, 349, 330].forEach((f, i) => ton(f, i === 3 ? 0.9 : 0.32, 'sawtooth', 0.09, i === 3 ? 300 : null, i * 0.34)); },
     // görüntülü arama zil sesi (toplantı başladı)
     toplantiCal() { for (let i = 0; i < 2; i++) { [659, 880, 1047].forEach((f, j) => ton(f, 0.16, 'sine', 0.14, null, i * 0.9 + j * 0.13)); } },
     // kapı: açılırken menteşe gıcırtısı, kapanırken tok "küt"

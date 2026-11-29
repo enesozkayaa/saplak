@@ -224,6 +224,34 @@ console.log('12) E-posta');
   kontrol(!(ozel.b || []).some(m => m.tip === 'mailGeldi' && m.kimden === 1), 'kendine e-posta gitmiyor');
 }
 
+console.log('13) 16:30\'dan sonra uyarı → kovulma');
+{
+  gelen.length = 0; Object.keys(ozel).forEach(k => delete ozel[k]);
+  Motor.baslat(oy, { sure: 300, huy: 'normal', patronAd: 'Hasan Bey' }, cikis);
+  const M5 = Motor.M; M5.cikislar = []; M5.aciller = []; Object.assign(M5.toplanti, { mailT: 1e9, basT: 1e9, sonT: 1e9 });
+  const otur = n => gonder(oy[n].id, { tip: 'ben', x: k(n).x, z: k(n).z, yaw: k(n).yaw, a: 0, c: 1 });
+  // 16:00'da uyarı: kovulmaz
+  M5.t = O.dkdenT(16 * 60, 300); [0, 1, 2].forEach(otur); gonder('a', { tip: 'gorev', k: 200 });
+  M5.patron.durum = 'bakiyor'; M5.patron.sure = 30; M5.patron.x = O.PATRON.koltuk.x; M5.patron.z = 0; M5.patron.yaw = O.PATRON.bakisYaw;
+  gonder('c', { tip: 'ben', x: k(0).x, z: k(0).z + 0.7, yaw: Math.PI, a: 2 }); gonder('c', { tip: 'sapla', h: 0 });
+  kontrol(gelen.some(m => m.tip === 'uyari' && m.no === 2) && !gelen.some(m => m.tip === 'kovuldu'), '16:00\'da yakalanan sadece uyarı aldı');
+  // 16:35'te Ali çalışırken para kazanmış, sonra yakalanıyor
+  M5.t = O.dkdenT(16 * 60 + 35, 300); otur(0); otur(2);
+  for (let i = 0; i < 30; i++) Motor.kare(0.1);
+  gonder('a', { tip: 'gorev', k: 150 }); const once = M5.o[0].para;
+  kontrol(once > 0, `Ali'nin ${once} ₺ parası var`);
+  M5.patron.durum = 'bakiyor'; M5.patron.sure = 30; M5.patron.x = O.PATRON.koltuk.x; M5.patron.z = 0; M5.patron.yaw = O.PATRON.bakisYaw;
+  M5.o[1].dokunulmazT = -99; M5.o[0].saplakBekleT = -99;
+  gonder('a', { tip: 'ben', x: k(1).x, z: k(1).z - 0.7, yaw: 0, a: 2 }); gonder('a', { tip: 'sapla', h: 1 });
+  kontrol(gelen.some(m => m.tip === 'kovuldu' && m.no === 0), '16:35\'te yakalanan Ali kovuldu (herkese duyuruldu)');
+  kontrol(M5.o[0].para === 0, 'Ali\'nin parası sıfırlandı');
+  otur(0); for (let i = 0; i < 30; i++) Motor.kare(0.1); gonder('a', { tip: 'gorev', k: 100 });
+  kontrol(M5.o[0].para === 0, 'kovulan para kazanamıyor');
+  while (!gelen.some(m => m.tip === 'son')) Motor.kare(0.1);
+  const son = gelen.find(m => m.tip === 'son');
+  kontrol(son.sonuc[0].kovuldu && son.sonuc[0].para === 0, 'gün sonunda Ali kovuldu ve 0 ₺');
+}
+
 Motor.durdur();
 console.log(hata ? `\n${hata} HATA` : '\nHepsi tamam ✔');
 process.exit(hata ? 1 : 0);

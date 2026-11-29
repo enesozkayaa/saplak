@@ -332,7 +332,7 @@ const PC = (() => {
   // Öğle arasında ekranın üstüne "mola" perdesi iner (iş yapılamaz; Claude yazmaya devam eder)
   function mola(v) {
     if (!kok) return;
-    let k = kok.querySelector('.molaKapak');
+    let k = kok.querySelector('.molaKapak:not(.kovulduKapak)');
     if (v && !k) {
       k = document.createElement('div'); k.className = 'molaKapak';
       k.innerHTML = '<div class="molaEm">🥙🥤</div><b>Öğle arası!</b><span>Metin Usta Kebap geldi, afiyet olsun.<br>İşler 13:00\'te devam ediyor.</span><small>Patron da yemekte… etrafta gezmek serbest 😏</small>';
@@ -341,6 +341,14 @@ const PC = (() => {
   }
 
   return {
+    // kovulunca bilgisayar kilitlenir (gün sonuna kadar)
+    kovuldu(patronAd) {
+      if (!kok) return;
+      acil = null;
+      const k = document.createElement('div'); k.className = 'molaKapak kovulduKapak';
+      k.innerHTML = `<div class="molaEm">🚫📦</div><b>Kovuldun!</b><span>${kacis(patronAd)} seni işten kovdu. Hesabın kapatıldı, paran sıfırlandı.</span><small>Gün sonuna kadar para kazanamazsın… ama ofiste dolaşmaya devam edebilirsin 😏</small>`;
+      kok.appendChild(k);
+    },
     mailAl: m => mailEkle(m), acilIs, acilBitti, toplantiDavet, toplantiBasladi, toplantiKatildi, toplantiDustu, toplantiBitti, get toplantida() { return toplanti.durum === 'katildi'; },
     mola, kur, kare, paraGoster, saatCiz, bildir, ROLLER,
     get claudeYaziyor() { return claude.yaziyor; },

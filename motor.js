@@ -123,7 +123,7 @@ const Motor = (() => {
     M.aciller.forEach(A => {
       if (A.oldu || M.t < A.t) return;
       A.oldu = true;
-      const adaylar = M.o.filter(o => !o.cikti && !o.azar && !o.acil);
+      const adaylar = M.o.filter(o => !o.cikti && !o.azar && !o.acil && !o.kovuldu);
       if (!adaylar.length) return;
       const o = adaylar[Math.floor(Math.random() * adaylar.length)];
       const s = acilSure(M.sure);
@@ -237,7 +237,9 @@ const Motor = (() => {
     }
   }
   function paraEkle(no, k, neden) {
-    const o = M.o[no]; o.para += k;
+    const o = M.o[no];
+    if (o.kovuldu) return;   // kovulanın parası sıfır kalır
+    o.para += k;
     kisiye(no, { tip: 'para', para: o.para, k, neden });
   }
 
@@ -284,8 +286,20 @@ const Motor = (() => {
   // ---------- Patron ----------
   const GOREN = new Set(['bakiyor', 'yuruyor', 'kontrol', 'azarliyor']);
   const patronGoruyor = () => GOREN.has(M.patron.durum);
+  // 16:30'dan sonra uyarı alan işten kovulur: parası sıfırlanır, gün sonuna kadar para kazanamaz
+  const KOVMA_DK = 16 * 60 + 30;
+  function kov(no, neden) {
+    const o = M.o[no]; if (o.kovuldu) return;
+    const eski = o.para;
+    o.para = 0; o.kovuldu = true; o.suphe = 0; o.uyari = 0; o.acil = null; o.ist.kovuldu = 1;
+    M.azarSira = M.azarSira.filter(n => n !== no);
+    if (M.toplanti) M.toplanti.katilan.delete(no);
+    kisiye(no, { tip: 'para', para: 0, k: -eski, neden: 'kovuldu' });
+    herkese({ tip: 'kovuldu', no, neden });
+  }
   function uyariVer(no, neden) {
-    const o = M.o[no]; if (o.azar) return;
+    const o = M.o[no]; if (o.azar || o.kovuldu) return;
+    if (OF.saatDk(M.t, M.sure) >= KOVMA_DK) { kov(no, neden); return; }
     o.uyari++; o.ist.uyari++; o.suphe = 0;
     herkese({ tip: 'uyari', no, n: o.uyari, neden });
     if (o.uyari >= 2) {
@@ -415,13 +429,13 @@ const Motor = (() => {
   }
   function enSupheli() {
     let en = -1, s = 99.9;
-    M.o.forEach((o, no) => { if (!o.cikti && !o.azar && o.suphe > s) { s = o.suphe; en = no; } });
+    M.o.forEach((o, no) => { if (!o.cikti && !o.azar && !o.kovuldu && o.suphe > s) { s = o.suphe; en = no; } });
     return en;
   }
   function supheKare(dt) {
     const pa = M.patron, gor = patronGoruyor(), mola = OF.molaMi(M.t, M.sure);
     M.o.forEach(o => {
-      if (o.cikti || o.azar) return;
+      if (o.cikti || o.azar || o.kovuldu) return;
       if (gor && OF.gorur(pa.x, pa.z, pa.yaw, o.x, o.z)) {
         if (mola) o.suphe -= SUPHE.sonme * dt;   // öğle arasında gezmek serbest
         else if (!oturuyor(o)) o.suphe += SUPHE.ayakta * dt;
@@ -450,7 +464,7 @@ const Motor = (() => {
   }
   function bitir() {
     M.bitti = true;
-    herkese({ tip: 'son', sonuc: M.o.map(o => ({ no: o.no, para: o.para, ist: o.ist, cikti: o.cikti })) });
+    herkese({ tip: 'son', sonuc: M.o.map(o => ({ no: o.no, para: o.para, ist: o.ist, cikti: o.cikti, kovuldu: !!o.kovuldu })) });
   }
   function cikisYap(id) {
     if (!M) return;
@@ -462,6 +476,6 @@ const Motor = (() => {
     if (M.o.filter(x => !x.cikti).length < 2 && !M.bitti) bitir();
   }
 
-  return { ACIL_SURE, ACIL_ODUL, ACIL_CEZA, KAHVE_SURE, KAHVE_CARPAN, baslat, durdur, girdi, cikis: cikisYap, get M() { return M; }, ODUL, AZAR_SURE, TAHMIN_SURE, kare: dt => M && kare(dt) };
+  return { KOVMA_DK: 16 * 60 + 30, ACIL_SURE, ACIL_ODUL, ACIL_CEZA, KAHVE_SURE, KAHVE_CARPAN, baslat, durdur, girdi, cikis: cikisYap, get M() { return M; }, ODUL, AZAR_SURE, TAHMIN_SURE, kare: dt => M && kare(dt) };
 })();
 if (typeof module !== 'undefined') module.exports = Motor;
