@@ -130,6 +130,17 @@ const Sahne = (() => {
       const s = new THREE.Mesh(new THREE.CircleGeometry(0.38, 32), new THREE.MeshBasicMaterial({ map: saatDoku })); s.position.set(x + (ry > 0 ? 0.01 : -0.01), y, z); s.rotation.y = ry; scene.add(s);
     });
   }
+  // Satışçının cep telefonu: masada klavyenin solunda; çalınca titrer ve ekranı yanar
+  const masaGruplari = [];
+  function telefonEkle(no) {
+    const m = masaGruplari[no]; if (!m) return null;
+    const g = new THREE.Group(); g.position.set(-0.62, 0.012, 0.12); g.rotation.y = 0.25; m.add(g);
+    kutu(0.085, 0.014, 0.16, 0x1a1a1e, 0, 0, 0, g);
+    const ekranM = new THREE.MeshBasicMaterial({ color: 0x20262e });
+    const e = new THREE.Mesh(kutuG(0.072, 0.002, 0.14), ekranM); e.position.set(0, 0.008, 0); g.add(e);
+    return { g, ekranM };
+  }
+  function telefonKaldir(t) { if (t?.g) t.g.parent?.remove(t.g); }
   let ayinCerceve = null, ayinAnahtar = null;
   function ayinElemani(resimUrl, ad, unvan) {
     if (!ayinCerceve) return;
@@ -222,7 +233,7 @@ const Sahne = (() => {
     const ekran = new THREE.Mesh(new THREE.PlaneGeometry(0.57, 0.33), new THREE.MeshBasicMaterial({ map: t }));
     ekran.position.set(0, 0.42, 0.398); ekran.rotation.y = Math.PI; g.add(ekran);
     ekranlar[no] = { c, t, durum: null };
-    yemekKur(g);
+    yemekKur(g); masaGruplari[no] = g;
     ekranCiz(no, 'kapali');
     // Klavye, fare, kupa
     kutu(0.44, 0.02, 0.15, 0x303036, 0, 0.012, 0.16, g);
@@ -362,7 +373,7 @@ const Sahne = (() => {
   function temizle(o) { o.traverse?.(c => { if (c.material?.map) c.material.map.dispose(); }); }
 
   return {
-    kur, render, etiketYap, baloncuk, saatAyarla, yemekGoster, kapiAc, KAPI, isikAyarla, ayinElemani, get kapiAci() { return kapiAci; }, spriteSil, sapEfekt, sarsinti, ekranCiz, temizle, RENKLER,
+    kur, render, etiketYap, baloncuk, saatAyarla, yemekGoster, kapiAc, KAPI, isikAyarla, ayinElemani, telefonEkle, telefonKaldir, get kapiAci() { return kapiAci; }, spriteSil, sapEfekt, sarsinti, ekranCiz, temizle, RENKLER,
     get scene() { return scene; }, get camera() { return camera; }, get renderer() { return renderer; },
     get patronKoltuk() { return patronKoltuk; }, koltukG,
   };

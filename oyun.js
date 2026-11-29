@@ -5,7 +5,7 @@
 // =============================================================
 
 const Oyun = (() => {
-  const SURUM = 19;   // sw.js ONBELLEK numarasıyla aynı tut
+  const SURUM = 20;   // sw.js ONBELLEK numarasıyla aynı tut
   const $ = id => document.getElementById(id);
   const OF = Ofis, K = Karakter;
   const dokun = matchMedia('(pointer: coarse)').matches;
@@ -372,6 +372,8 @@ const Oyun = (() => {
       if (O.kurye) { K.sil(O.kurye.K); Sahne.spriteSil(O.kurye.balon); }
       Sahne.yemekGoster(false); PC.mola(false); Sahne.kapiAc(0);
       if (O.yerIsaret) { Sahne.spriteSil(O.yerIsaret.yazi); Sahne.scene.remove(O.yerIsaret.halka); }
+      O.telefonlar?.forEach(T => Sahne.telefonKaldir(T.t));
+      $('telefonPanel').classList.add('gizli');
     }
     O = null;
     $('pc').classList.add('gizli'); $('tahminPanel').classList.add('gizli'); $('eylemYazi').classList.add('gizli');
@@ -399,6 +401,9 @@ const Oyun = (() => {
     O.patron = { K: pK, s: { x: P.koltuk.x, z: P.koltuk.z, yaw: P.sirtYaw }, hedef: { x: P.koltuk.x, z: P.koltuk.z, yaw: P.sirtYaw }, durum: 'oturuyor', hedefNo: -1, isaret: null, isaretTur: null, balon: null, balonT: 0, koni };
     O.patronAd = (m.ayar.patronAd || '').trim() || 'Patron';
     O.patron.et = Sahne.etiketYap('👔 ' + O.patronAd, '#ffd84a');
+    // satışçıların masasında cep telefonu
+    O.telefonlar = new Map();
+    m.oyuncular.forEach(p => { if (p.rol === 'satis') { const t = Sahne.telefonEkle(p.koltuk); if (t) O.telefonlar.set(p.no, { t, durum: 'bekliyor', zilT: 0, k: OF.KOLTUKLAR[p.koltuk] }); } });
     O.eposta = epostalar(m.oyuncular); O.patronEposta = adSlug(O.patronAd) + ALAN;
     if (benNo >= 0) {
       const p = m.oyuncular[benNo], k = OF.KOLTUKLAR[p.koltuk];
@@ -471,7 +476,7 @@ const Oyun = (() => {
       case 'para': {
         O.para = m.para; oyuncuCiz(); PC.paraGoster(m.para);
         const e = $('benimPara'); e.classList.remove('zipla'); void e.offsetWidth; e.classList.add('zipla');
-        const Y = { saplak: ['🖐️ Şaplak attın: +', 'iyi'], cakmadi: ['🤫 Çaktırmadın! Bonus: +', 'iyi'], bildin: ['🎯 Doğru bildin: +', 'iyi'], bilindi: ['😬 Seni bildi! Ceza: ', 'kotu'], yakalandi: ['🚨 Patron yakaladı! Ceza: ', 'kotu'], azar: ['😡 Maaşından kesildi: ', 'kotu'], toplanti: ['📹 Toplantıya katıldın, prim: +', 'iyi'], toplantiKacti: ['📹 Toplantıya katılmadın! Kesinti: ', 'kotu'], gorevKahve: ['☕ Kahveli görev (+%50): +', 'iyi'], acil: ['🚨 Acil işi yetiştirdin! Prim: +', 'iyi'], acilKacti: ['🚨 Acil işi yetiştiremedin! Kesinti: ', 'kotu'], kovuldu: ['🚫 Kovuldun! Paran sıfırlandı: ', 'kotu'] }[m.neden];
+        const Y = { saplak: ['🖐️ Şaplak attın: +', 'iyi'], cakmadi: ['🤫 Çaktırmadın! Bonus: +', 'iyi'], bildin: ['🎯 Doğru bildin: +', 'iyi'], bilindi: ['😬 Seni bildi! Ceza: ', 'kotu'], yakalandi: ['🚨 Patron yakaladı! Ceza: ', 'kotu'], azar: ['😡 Maaşından kesildi: ', 'kotu'], toplanti: ['📹 Toplantıya katıldın, prim: +', 'iyi'], toplantiKacti: ['📹 Toplantıya katılmadın! Kesinti: ', 'kotu'], gorevKahve: ['☕ Kahveli görev (+%50): +', 'iyi'], acil: ['🚨 Acil işi yetiştirdin! Prim: +', 'iyi'], acilKacti: ['🚨 Acil işi yetiştiremedin! Kesinti: ', 'kotu'], kovuldu: ['🚫 Kovuldun! Paran sıfırlandı: ', 'kotu'], telefon: ['📱 Müşteri memnun, satış geldi: +', 'iyi'], telefonKotu: ['📱 Müşteri pek memnun kalmadı: +', ''] }[m.neden];
         if (Y) akis(Y[0] + m.k + ' ₺', Y[1]);
         if (m.k < 0) Ses.kesinti(); else if (m.neden !== 'gorev') Ses.para();
         break;
@@ -531,6 +536,7 @@ const Oyun = (() => {
         Ses.uyari();
         break;
       case 'acilDuyuru': if (m.no !== O.benNo) akis(`🚨 Patron ${ad(m.no)}'a acil iş verdi!`, 'sari'); break;
+      case 'telefon': telefonGeldi(m); break;
       case 'kovuldu': {   // 16:30'dan sonra uyarı → işten kovuldu
         O.kovulan.add(m.no); O.uyari[m.no] = 0;
         const benim = m.no === O.benNo;
@@ -1015,6 +1021,50 @@ const Oyun = (() => {
     if (yemek !== !!O.yemekVar) { O.yemekVar = yemek; Sahne.yemekGoster(yemek); }
   }
 
+  // ---------- Satışçının cep telefonu ----------
+  const MUSTERILER = [
+    { kim: 'Yıldız Çiftliği · Ahmet Bey', soru: 'Merhaba, sütölçer fiyatınız ne kadar?', cevap: ['Size özel bir teklif hazırlayıp hemen e-postayla göndereyim.', 'Bilmiyorum, sonra arayın.', 'Çok pahalı, bence almayın.'] },
+    { kim: 'Bereket Mandıra · Ayşe Hanım', soru: 'Geçen ay aldığımız fan çok ses yapıyor!', cevap: ['Çok üzgünüm, yarın servis ekibimizi gönderiyorum.', 'Fanlar zaten ses yapar.', 'Telefonu kapatmam lazım.'] },
+    { kim: 'Akdağ Hayvancılık · Mehmet Bey', soru: '300 başlık sürümüz var, küpe kaç günde gelir?', cevap: ['Stokta var, 3 iş günü içinde teslim ederiz.', 'Belki gelir, belki gelmez.', '300 çok fazla, 30 alın.'] },
+    { kim: 'Ova Besi · Hasan Bey', soru: 'Sütölçeri denemeden almak istemiyorum.', cevap: ['Size bir hafta ücretsiz demo cihaz bırakalım.', 'Denemek yok, alırsınız ya da almazsınız.', 'Rakibe sorun.'] },
+    { kim: 'Pınar Ahır · Zeynep Hanım', soru: 'Ödemeyi taksitle yapabilir miyiz?', cevap: ['Tabii, 6 taksit seçeneğimiz var, detayları göndereyim.', 'Hayır, peşin ödeyin.', 'Bilmem, muhasebeye sorun.'] },
+    { kim: 'Toros Süt · Mustafa Bey', soru: 'Rakip firma daha ucuz teklif verdi.', cevap: ['Garanti ve servis farkımızı anlatayım, size özel indirim de bakarım.', 'O zaman onlardan alın.', 'Onlar kötü bir firma.'] },
+    { kim: 'Kardelen Çiftlik · Elif Hanım', soru: 'Ahırımız yazın çok ısınıyor, ne önerirsiniz?', cevap: ['Ahır fanlarımızı öneririm, keşif için yarın gelebiliriz.', 'Kapıları açın.', 'Sütölçer alın.'] },
+  ];
+  function telefonGeldi(m) {
+    const T = O.telefonlar.get(m.no); if (!T) return;
+    T.durum = m.durum; T.zilT = 0;
+    if (m.durum !== 'caliyor') { T.t.g.rotation.z = 0; T.t.ekranM.color.setHex(m.durum === 'gorusme' ? 0x3aa860 : 0x20262e); }
+    if (m.no !== O.benNo) return;
+    const P = $('telefonPanel');
+    if (m.durum === 'caliyor') {
+      O.arama = MUSTERILER[Math.floor(Math.random() * MUSTERILER.length)];
+      P.innerHTML = `<div class="tlUst">📱 Gelen arama</div><div class="tlKim">${kacis(O.arama.kim)}</div><div class="tlTuslar"><button class="tlAc">📞 Aç</button><button class="tlRed">❌ Reddet</button></div><small class="tlNot">Telefon masanda: açmak için koltuğunda otur.</small>`;
+      P.classList.remove('gizli');
+      P.querySelector('.tlAc').onclick = () => eve({ tip: 'telefonAc' });
+      P.querySelector('.tlRed').onclick = () => { eve({ tip: 'telefonKapat' }); Ses.tik(); };
+    } else if (m.durum === 'gorusme') {
+      const A = O.arama || MUSTERILER[0], sira = [0, 1, 2].sort(() => Math.random() - 0.5);
+      P.innerHTML = `<div class="tlUst">📞 Görüşmede · ${kacis(A.kim)}</div><div class="tlSoru">"${kacis(A.soru)}"</div><div class="tlCevaplar">${sira.map(i => `<button data-c="${i}">${kacis(A.cevap[i])}</button>`).join('')}</div>`;
+      P.classList.remove('gizli');
+      P.querySelectorAll('[data-c]').forEach(b => { b.onclick = () => { P.querySelectorAll('[data-c]').forEach(x => { x.disabled = true; }); eve({ tip: 'telefonSonuc', dogru: +b.dataset.c === 0 }); Ses.tik(); }; });
+    } else {
+      P.classList.add('gizli'); O.arama = null;
+      if (m.neden === 'cevapsiz') akis('📱 Cevapsız arama! Müşteri telefonu kapattı.', 'sari');
+      else if (m.neden === 'reddetti') akis('📱 Aramayı reddettin.');
+    }
+  }
+  function telefonKare(dt) {
+    O.telefonlar?.forEach((T, no) => {
+      if (T.durum !== 'caliyor') return;
+      const t = performance.now() / 1000;
+      T.t.g.rotation.z = Math.sin(t * 60) * 0.12;   // titreşim
+      T.t.ekranM.color.setHex(Math.floor(t * 4) % 2 ? 0x6ab8ff : 0x20262e);
+      T.zilT -= dt;
+      if (T.zilT <= 0) { T.zilT = 1.4; Ses.telefon(no === O.benNo ? 1 : sesGucu(T.k.x, T.k.z * 0.6)); }
+    });
+  }
+
   // ---------- "Senin masan" işareti ----------
   // Ayaktayken kendi koltuğunun üstünde zıplayan sarı yazı (duvarların arkasından da görünür) ve yerde parlayan halka
   function yerIsaretKare() {
@@ -1057,7 +1107,7 @@ const Oyun = (() => {
         }
         eylemCiz(); beklemeCiz(); kahveCiz();
       }
-      govdeKare(dt); patronKare(dt); molaKare(dt); yerIsaretKare(); kameraKare(dt); saatCiz();
+      govdeKare(dt); patronKare(dt); molaKare(dt); yerIsaretKare(); telefonKare(dt); kameraKare(dt); saatCiz();
     } else {
       // menüde ofisi yavaşça gez
       const t = performance.now() / 9000, cam = Sahne.camera;

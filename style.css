@@ -128,6 +128,17 @@ label { font-weight: 800; font-size: 14px; }
 #ipucu { position: absolute; left: 50%; bottom: max(8px, env(safe-area-inset-bottom)); transform: translateX(-50%); font-size: 13px; font-weight: 800; background: #0009; padding: 4px 10px; border-radius: 8px; white-space: nowrap; max-width: 94vw; overflow: hidden; text-overflow: ellipsis; }
 #ipucu:empty { display: none; }
 body.dokun #ipucu { display: none; }
+#telefonPanel { position: absolute; right: max(12px, env(safe-area-inset-right)); top: 34%; width: min(300px, 80vw); background: #111418f2; border: 3px solid #3aa860; border-radius: 22px; padding: 12px; pointer-events: auto; z-index: 9; display: grid; gap: 8px; box-shadow: 0 10px 30px #000a; animation: gel .3s; }
+.tlUst { font-weight: 900; font-size: 14px; color: #9fe8b0; }
+.tlKim { font-family: 'Lilita One', sans-serif; font-size: 20px; }
+.tlTuslar { display: flex; gap: 8px; }
+.tlTuslar button { flex: 1; font-size: 16px; }
+.tlAc { background: #2aa84a !important; color: #fff !important; animation: nabiz2 .4s infinite alternate; }
+.tlRed { background: #d83a2a !important; color: #fff !important; }
+.tlNot { font-size: 11px; opacity: .7; }
+.tlSoru { font-size: 15px; font-weight: 800; color: #fff; background: #2a3038; border-radius: 10px; padding: 8px; }
+.tlCevaplar { display: grid; gap: 6px; }
+.tlCevaplar button { text-align: left; font-size: 13px; background: #fff; color: #1a2430; }
 #eylemYazi { position: absolute; left: 50%; top: 58%; transform: translateX(-50%); background: #000b; border: 2px solid #ffd84a; border-radius: 12px; padding: 6px 14px; font-weight: 900; font-size: 18px; white-space: nowrap; }
 #eylemYazi.saplak { border-color: #ff5a3a; color: #ffe0a0; animation: nabiz .6s infinite alternate; }
 @keyframes nabiz { to { transform: translateX(-50%) scale(1.08); } }

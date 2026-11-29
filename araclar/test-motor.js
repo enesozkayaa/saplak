@@ -252,6 +252,32 @@ console.log('13) 16:30\'dan sonra uyarı → kovulma');
   kontrol(son.sonuc[0].kovuldu && son.sonuc[0].para === 0, 'gün sonunda Ali kovuldu ve 0 ₺');
 }
 
+console.log('14) Satışçının cep telefonu');
+{
+  gelen.length = 0; Object.keys(ozel).forEach(k => delete ozel[k]);
+  const oy2 = oy.map((p, i) => ({ ...p, rol: i === 1 ? 'satis' : 'it' }));
+  Motor.baslat(oy2, { sure: 300, huy: 'normal' }, cikis);
+  const M6 = Motor.M; M6.cikislar = []; M6.aciller = []; Object.assign(M6.toplanti, { mailT: 1e9, basT: 1e9, sonT: 1e9 });
+  kontrol(M6.telefonlar.size === 1 && M6.telefonlar.has(1), 'sadece satışçının (Veli) telefonu var');
+  const otur = n => gonder(oy[n].id, { tip: 'ben', x: k(n).x, z: k(n).z, yaw: k(n).yaw, a: 0, c: 1 });
+  M6.t = 5; [0, 1, 2].forEach(otur);
+  const calsin = () => { M6.telefonlar.get(1).t = M6.t; Motor.kare(0.1); };
+  calsin();
+  kontrol(gelen.some(m => m.tip === 'telefon' && m.no === 1 && m.durum === 'caliyor'), 'telefon çaldı (herkes duyuyor)');
+  gonder('b', { tip: 'telefonAc' }); const p0 = M6.o[1].para;
+  gonder('b', { tip: 'telefonSonuc', dogru: true });
+  const kaz = M6.o[1].para - p0;
+  kontrol(kaz >= Motor.TELEFON.odul[0] && kaz <= Motor.TELEFON.odul[1], `açıp doğru cevap verince +${kaz} ₺`);
+  calsin(); gonder('b', { tip: 'telefonAc' }); const p1 = M6.o[1].para; gonder('b', { tip: 'telefonSonuc', dogru: false });
+  kontrol(M6.o[1].para - p1 === Motor.TELEFON.kotu, `kötü cevapta sadece +${Motor.TELEFON.kotu} ₺`);
+  calsin(); const p2 = M6.o[1].para; gonder('b', { tip: 'telefonKapat' }); gonder('b', { tip: 'telefonSonuc', dogru: true });
+  kontrol(M6.o[1].para === p2 && gelen.some(m => m.tip === 'telefon' && m.neden === 'reddetti'), 'reddedilen aramadan para yok');
+  calsin(); for (let i = 0; i < (Motor.TELEFON.calma + 1) * 10; i++) { [0, 1, 2].forEach(otur); Motor.kare(0.1); }
+  kontrol(gelen.some(m => m.tip === 'telefon' && m.neden === 'cevapsiz'), 'açılmayan telefon cevapsız arama oldu');
+  calsin(); gonder('b', { tip: 'ben', x: 3, z: 4, yaw: 0, a: 2 }); gonder('b', { tip: 'telefonAc' });
+  kontrol((ozel.b || []).some(m => m.tip === 'olmaz') && M6.telefonlar.get(1).durum === 'caliyor', 'ayaktayken telefon açılamaz');
+}
+
 Motor.durdur();
 console.log(hata ? `\n${hata} HATA` : '\nHepsi tamam ✔');
 process.exit(hata ? 1 : 0);

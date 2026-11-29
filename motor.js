@@ -17,6 +17,7 @@ const Motor = (() => {
     sinirli: { otur: [4, 8], bak: [3.0, 5.0], don: 0.7 },
   };
   const TAHMIN_SURE = 12, DOKUNULMAZ = 10, SAPLAK_BEKLE = 4, AZAR_SURE = 10, CALISIYOR_SN = 7;
+  const TELEFON = { calma: 12, gorusme: 30, ilk: [20, 40], ara: [35, 70], odul: [100, 150], kotu: 20 };   // satışçının cep telefonu (sn / ₺)
   const ACIL_SURE = 50, ACIL_ODUL = 300, ACIL_CEZA = 150;   // acil iş: 50 sn içinde bitir → +300 ₺, bitiremezsen −150 ₺
   const DISARI_SURE = [18, 28];   // patron kahve / telefon için odadan çıkınca kaç saniye dışarıda kalır
   const KAHVE_SURE = 45, KAHVE_BEKLE = 90, KAHVE_CARPAN = 1.5;   // kahve: 45 sn boyunca görevler %50 fazla öder, sonra 90 sn tekrar içilemez
@@ -47,7 +48,10 @@ const Motor = (() => {
       sonYay: 0, sonOzel: 0,
       toplanti: toplantiPlanla(ayar.sure),
     };
-    M.cevaplar = [];   // patronun otomatik e-posta cevapları { t, no, konu }
+    M.cevaplar = [];
+    // İş Geliştirme / Satış elemanlarının cep telefonu ara sıra çalar
+    M.telefonlar = new Map();
+    M.oyuncular.forEach(p => { if (p.rol === 'satis') M.telefonlar.set(p.no, { durum: 'bekliyor', t: rnd(...TELEFON.ilk) }); });   // patronun otomatik e-posta cevapları { t, no, konu }
     M.cikislar = cikisPlanla(ayar.sure);   // patronun odadan çıkacağı anlar (oyun saniyesi)
     M.aciller = acilPlanla(ayar.sure, oyuncular.length);
     herkese({ tip: 'basla', oyuncular: M.oyuncular, ayar, t: M.t });
@@ -118,6 +122,26 @@ const Motor = (() => {
       kisiye(c.no, { tip: 'mailGeldi', kimden: 'patron', konu: 'Re: ' + c.konu, metin: PATRON_CEVAP[Math.floor(Math.random() * PATRON_CEVAP.length)], dk: Math.floor(OF.saatDk(M.t, M.sure)) });
       return false;
     });
+  }
+  function telefonKare() {
+    M.telefonlar.forEach((T, no) => {
+      const o = M.o[no]; if (!o || o.cikti) return;
+      if (T.durum === 'bekliyor' && M.t >= T.t) {
+        const mesgul = OF.molaMi(M.t, M.sure) || toplantida() || o.azar || o.kovuldu || M.t > M.sure - TELEFON.calma - 2;
+        if (mesgul) { T.t = M.t + 10; return; }
+        T.durum = 'caliyor'; T.bitis = M.t + TELEFON.calma;
+        herkese({ tip: 'telefon', no, durum: 'caliyor' });
+      } else if (T.durum === 'caliyor' && M.t >= T.bitis) {
+        telefonBitir(no, 'cevapsiz');
+      } else if (T.durum === 'gorusme' && M.t >= T.bitis) {
+        telefonBitir(no, 'kapandi');
+      }
+    });
+  }
+  function telefonBitir(no, neden) {
+    const T = M.telefonlar.get(no); if (!T) return;
+    T.durum = 'bekliyor'; T.t = M.t + rnd(...TELEFON.ara);
+    herkese({ tip: 'telefon', no, durum: 'sustu', neden });
   }
   function acilKare() {
     M.aciller.forEach(A => {
@@ -216,6 +240,22 @@ const Motor = (() => {
         o.sonMail = M.t; o.sonCal = M.t;
         if (m.kime === 'patron') M.cevaplar.push({ t: M.t + 3 + Math.random() * 4, no, konu });
         else { const h = M.o[m.kime | 0]; if (!h || h.cikti || m.kime === no) return; kisiye(h.no, { tip: 'mailGeldi', kimden: no, konu, metin, dk }); }
+        break;
+      }
+      case 'telefonAc': {   // çalan telefonu aç (masada oturuyorken)
+        const T = M.telefonlar.get(no); if (!T || T.durum !== 'caliyor') return;
+        if (!oturuyor(o) || o.azar) return kisiye(no, { tip: 'olmaz', neden: 'Telefon masanda! Açmak için koltuğuna otur.' });
+        T.durum = 'gorusme'; T.bitis = M.t + TELEFON.gorusme; o.sonCal = M.t;
+        herkese({ tip: 'telefon', no, durum: 'gorusme' });
+        break;
+      }
+      case 'telefonKapat': { const T = M.telefonlar.get(no); if (T && T.durum === 'caliyor') telefonBitir(no, 'reddetti'); break; }
+      case 'telefonSonuc': {   // müşteriye verilen cevap
+        const T = M.telefonlar.get(no); if (!T || T.durum !== 'gorusme') return;
+        const k = m.dogru ? Math.round(rnd(...TELEFON.odul)) : TELEFON.kotu;
+        o.ist.telefon = (o.ist.telefon || 0) + 1; o.sonCal = M.t;
+        paraEkle(no, k, m.dogru ? 'telefon' : 'telefonKotu');
+        telefonBitir(no, 'bitti');
         break;
       }
       case 'kahve': {
@@ -449,7 +489,7 @@ const Motor = (() => {
   // ---------- Ana döngü ----------
   function kare(dt) {
     M.t += dt;
-    if (M.t >= 0) { patronKare(dt); supheKare(dt); toplantiKare(); acilKare(); cevapKare(); }
+    if (M.t >= 0) { patronKare(dt); supheKare(dt); toplantiKare(); acilKare(); cevapKare(); telefonKare(); }
     M.tahminler.forEach((T, h) => { if (M.t >= T.bitis) tahminBitir(h, null); });
     if (M.t - M.sonYay >= 0.1) {
       M.sonYay = M.t;
@@ -476,6 +516,6 @@ const Motor = (() => {
     if (M.o.filter(x => !x.cikti).length < 2 && !M.bitti) bitir();
   }
 
-  return { KOVMA_DK: 16 * 60 + 30, ACIL_SURE, ACIL_ODUL, ACIL_CEZA, KAHVE_SURE, KAHVE_CARPAN, baslat, durdur, girdi, cikis: cikisYap, get M() { return M; }, ODUL, AZAR_SURE, TAHMIN_SURE, kare: dt => M && kare(dt) };
+  return { TELEFON, KOVMA_DK: 16 * 60 + 30, ACIL_SURE, ACIL_ODUL, ACIL_CEZA, KAHVE_SURE, KAHVE_CARPAN, baslat, durdur, girdi, cikis: cikisYap, get M() { return M; }, ODUL, AZAR_SURE, TAHMIN_SURE, kare: dt => M && kare(dt) };
 })();
 if (typeof module !== 'undefined') module.exports = Motor;
