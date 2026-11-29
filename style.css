@@ -170,6 +170,7 @@ body.dokun .pcUst kbd { display: none; }
 .pIcerik { padding: 12px; overflow-y: auto; flex: 1; min-height: 0; }
 .pIpucu { margin: 10px 0 0; font-size: 12px; font-weight: 800; color: #5a6a80; }
 .isListe { display: grid; gap: 6px; }
+.isListe .isBitti { text-align: center; padding: 18px 10px; background: #eafbe8; border: 2px dashed #5ab45a; border-radius: 10px; line-height: 1.6; color: #2a5a2a; }
 .isSatir { display: flex; align-items: center; gap: 10px; text-align: left; background: #fff; border: 2px solid #d8e0ec; box-shadow: none; padding: 9px 12px; }
 .isSatir:hover { border-color: #4aa0f0; }
 .isSatir .isEm { font-size: 24px; width: 30px; text-align: center; }

@@ -9,6 +9,10 @@ const PC = (() => {
   const rnd = (a, b) => Math.floor(a + Math.random() * (b - a + 1));
   const karistir = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   let kok, pencereler, cb = {}, rol = 'it', isler = [], aktif = null, para = 0;
+  // Genel görevler (rol listesi + Claude işleri) gün boyu TEKRAR GELMEZ: biten listeden silinir, hepsi bitince iş kalmaz.
+  // Sonradan gelen işler (e-posta görevi, yazıcı çıktısı, acil iş, toplantı, 3D baskı, telefon) ara sıra gelmeye devam eder.
+  let yapilan = new Set(), claudeYapilan = new Set(), gelenT = 0, hepsiBittiDendi = false;
+  const ozelIs = g => g && (g.mail || g.yazdir);
   const claude = { yaziyor: false, gorev: null, hazir: null, kuyruk: '', hedefEl: null };
 
   const ROLLER = Gorevler.ROLLER, GOREVLER = Gorevler.LISTE, CLAUDE_ISLER = Gorevler.CLAUDE_ISLER;
@@ -35,8 +39,9 @@ const PC = (() => {
     // her tıklama / tuş = çalışıyorsun
     ['pointerdown', 'keydown'].forEach(t => kok.addEventListener(t, () => cb.etkinlik?.(), true));
     kok.addEventListener('keydown', e => { if (e.key !== 'Enter' && e.key.length === 1) Ses.klavye(); });
-    isler = [];
-    while (isler.length < IS_SAYI) isler.push(yeniIs());
+    isler = []; yapilan = new Set(); claudeYapilan = new Set(); hepsiBittiDendi = false;
+    gelenT = performance.now() + rnd(15, 30) * 1000;
+    doldur();
     claude.yaziyor = false; claude.gorev = null; claude.hazir = null; claude.mesajlar = [];
     aktif = null; para = 0;
     paraGoster(0);
@@ -138,8 +143,26 @@ const PC = (() => {
   function mailGorevKontrol() {   // süresi geçen e-posta görevi yenisiyle değişir
     if (!cb.saatDk || performance.now() - mailSonKontrol < 1000) return; mailSonKontrol = performance.now();
     const simdi = cb.saatDk(); let degisti = false;
-    isler.forEach((g, i) => { if (g && g.mail && simdi > g.sonDk) { bildir(`⌛ "${g.konu}" e-postasının süresi geçti.`); isler[i] = null; isler[i] = yeniIs(); degisti = true; } });
+    isler.forEach((g, i) => { if (g && g.mail && simdi > g.sonDk) { bildir(`⌛ "${g.konu}" e-postasının süresi geçti.`); isler[i] = null; degisti = true; } });
+    if (gelenKontrol()) degisti = true;
     if (degisti && aktif === null) islerAc();
+  }
+  // Ara sıra yeni "gelen iş": e-posta görevi (herkes), yazıcı çıktısı (İK). Aynı anda en fazla 2'şer.
+  function gelenKontrol() {
+    if (performance.now() < gelenT || kok?.querySelector('.molaKapak')) return false;
+    gelenT = performance.now() + rnd(35, 70) * 1000;
+    let y = null;
+    if (rol === 'ik' && isler.filter(g => g && g.yazdir).length < 2 && Math.random() < 0.5) y = yazdirIsYap();
+    else if (isler.filter(g => g && g.mail).length < 2) y = mailIsYap();
+    if (!y) return false;
+    yerlestir(y); Ses.bildirim(); bildir(`📥 Yeni iş geldi: ${y.ad}`);
+    if (!aktifMi()) cb.bildirim?.(`📥 Bilgisayarına yeni iş geldi: ${y.ad}`);
+    return true;
+  }
+  function yerlestir(y) { const bos = isler.indexOf(null); if (bos >= 0) isler[bos] = y; else isler.push(y); }
+  // görünen genel iş sayısını IS_SAYI'ya tamamla (havuzda iş kaldıkça)
+  function doldur() {
+    while (isler.filter(g => g && !ozelIs(g)).length < IS_SAYI) { const y = yeniIs(); if (!y) break; yerlestir(y); }
   }
   // ---------- Yazıcı görevleri (İnsan Kaynakları) ----------
   // 1) yazıcıya kağıt koy  2) bilgisayardan Yazdır  3) yazıcıya gidip çıktını al → para (oda sahibi öder)
@@ -176,7 +199,7 @@ const PC = (() => {
     const g = isler[j];
     if (durum === 'alindi') {
       Ses.para(); bildir(`✅ "${belge}" çıktısı alındı: +${odul ?? g.odul} ₺`, 'iyi');
-      isler[j] = null; isler[j] = yeniIs();
+      isler[j] = null;
       if (aktif === null || aktif === 'yazdir') islerAc();
       return;
     }
@@ -204,13 +227,10 @@ const PC = (() => {
   function baskiGuncelle() { if (pencereler?.querySelector('.islerP')) islerAc(); }
   function yaziciGuncelle() { if (aktif === 'yazdir' && isler[acikYazdir]?.yazdir) yazdirAc(acikYazdir); }
 
-  function yeniIs() {
-    // İK: aynı anda en fazla 2 yazıcı görevi
-    if (rol === 'ik' && isler.filter(g => g && g.yazdir).length < 2 && Math.random() < 0.4) return yazdirIsYap();
-    // aynı anda en fazla 2 e-posta görevi
-    if (isler.filter(g => g && g.mail).length < 2 && Math.random() < 0.3) { const m = mailIsYap(); if (m) return m; }
-    const havuz = GOREVLER[rol].filter(g => !isler.some(i => i && i.ad === g.ad));
-    const g = havuz[Math.floor(Math.random() * havuz.length)] || GOREVLER[rol][0];
+  function yeniIs() {   // sadece daha önce yapılmamış genel görev; kalmadıysa null
+    const havuz = GOREVLER[rol].filter(g => !yapilan.has(g.ad) && !isler.some(i => i && i.ad === g.ad));
+    if (!havuz.length) return null;
+    const g = havuz[Math.floor(Math.random() * havuz.length)];
     return { ...g, odul: g.odul + rnd(-10, 15) };
   }
   function paraGoster(n) { para = n; const e = $('pcPara'); if (e) e.textContent = n + ' ₺'; }
@@ -242,12 +262,14 @@ const PC = (() => {
       <div class="isListe">
         ${acil ? `<button class="isSatir acilSatir" data-acil="1"><span class="isEm">🚨</span><span class="isAd"><b>ACİL:</b> ${acil.is.ad} <small class="acilSayac"></small></span><b>+${acil.odul} ₺</b></button>` : ''}
         ${baskiSatir()}
-        ${isler.map((g, i) => `<button class="isSatir" data-i="${i}"><span class="isEm">${g.em}</span><span class="isAd">${g.ad}${g.mail ? ` <small class="sonSaat">⏰ en geç ${dkYazi(g.sonDk)}</small>` : ''}${g.yazdir && g.durum !== 'bekliyor' ? ` <small class="sonSaat">${YAZDIR_DURUM[g.durum]}</small>` : ''}</span><b>+${g.odul} ₺</b></button>`).join('')}
-        <button class="isSatir claudeIs" data-c="1"><span class="isEm claudeLogo">✻</span><span class="isAd">${cg ? (claude.hazir ? `Claude'un yazdığı ${kacis(cg)} hazır: gönder!` : claude.yaziyor ? `Claude ${kacis(cg)} yazıyor…` : `Claude'a ${kacis(cg)} yazdır`) : `Claude'a ${kacis(claudeIsSec())} yazdır`}</span><b>+${CLAUDE_ODUL} ₺</b></button>
+        ${isler.map((g, i) => !g ? '' : `<button class="isSatir" data-i="${i}"><span class="isEm">${g.em}</span><span class="isAd">${g.ad}${g.mail ? ` <small class="sonSaat">⏰ en geç ${dkYazi(g.sonDk)}</small>` : ''}${g.yazdir && g.durum !== 'bekliyor' ? ` <small class="sonSaat">${YAZDIR_DURUM[g.durum]}</small>` : ''}</span><b>+${g.odul} ₺</b></button>`).join('')}
+        ${cg || claudeIsSec() ? `<button class="isSatir claudeIs" data-c="1"><span class="isEm claudeLogo">✻</span><span class="isAd">${cg ? (claude.hazir ? `Claude'un yazdığı ${kacis(cg)} hazır: gönder!` : claude.yaziyor ? `Claude ${kacis(cg)} yazıyor…` : `Claude'a ${kacis(cg)} yazdır`) : `Claude'a ${kacis(claudeIsSec())} yazdır`}</span><b>+${CLAUDE_ODUL} ₺</b></button>` : ''}
+        ${isKalmadi() ? `<div class="isBitti">🎉 <b>Bugünkü genel işlerinin hepsi bitti!</b><br>Mesai bitene kadar yeni iş gelirse burada görünür (e-posta, acil iş…).<br>Şimdilik… şaplak zamanı 😏</div>` : ''}
       </div>
       <p class="pIpucu">💡 Claude yazarken biraz boşta kalırsın… Ama koltuğun boş kalırsa patron görür!</p>`, 'islerP');
     ic.querySelectorAll('[data-i]').forEach(b => { b.onclick = () => isBasla(+b.dataset.i); });
-    ic.querySelector('[data-c]').onclick = () => claudeAc();
+    const c = ic.querySelector('[data-c]'); if (c) c.onclick = () => claudeAc();
+    if (isKalmadi() && !hepsiBittiDendi) { hepsiBittiDendi = true; cb.bildirim?.('🎉 Bugünkü genel işlerinin hepsi bitti! Artık sadece gelen işler (e-posta, acil, toplantı…) ve… şaplak 😏'); }
     const a = ic.querySelector('[data-acil]'); if (a) a.onclick = acilBasla;
     const b3 = ic.querySelector('[data-baski]'); if (b3) b3.onclick = () => bildir(baskiIpucu());
     acilSayacCiz();
@@ -277,12 +299,15 @@ const PC = (() => {
     const k = acil ? Math.max(0, Math.ceil((acil.bitis - performance.now()) / 1000)) : 0;
     kok.querySelectorAll('.acilSayac').forEach(e => { e.textContent = acil ? `⏱ ${k} sn` : ''; e.classList.toggle('az', k <= 10); });
   }
-  function claudeIsSec() { if (!claude.siradaki) { const l = CLAUDE_ISLER[rol]; claude.siradaki = l[Math.floor(Math.random() * l.length)]; } return claude.siradaki; }
+  function claudeIsSec() { if (!claude.siradaki) { const l = CLAUDE_ISLER[rol].filter(x => !claudeYapilan.has(x)); claude.siradaki = l.length ? l[Math.floor(Math.random() * l.length)] : null; } return claude.siradaki; }
+  // genel iş kalmadı mı? (listede hiç iş yok + Claude'a verilecek iş de yok)
+  const isKalmadi = () => !isler.some(Boolean) && !claude.gorev && !claudeIsSec();
   function isBitti(i) {
     const g = isler[i];
     if (!g.ozelOdeme) cb.gorevBitti?.(g.odul, g.ad);   // ozelOdeme: parayı oda sahibi kendisi hesaplar (ör. Multinet)
     if (!g.ozelOdeme) { Ses.para(); bildir(`✅ ${g.ad}: +${g.odul} ₺`, 'iyi'); }
-    isler[i] = null; isler[i] = yeniIs();
+    if (!ozelIs(g)) yapilan.add(g.ad);   // genel görev bir daha gelmez
+    isler[i] = null; doldur();
     setTimeout(islerAc, 700);
   }
   function isBasla(i) {
@@ -434,7 +459,8 @@ const PC = (() => {
     const is = claude.gorev || claudeIsSec();
     if (claude.hazir) g.innerHTML = `<button class="cTeslim">📤 ${kacis(is)} hazır, patrona gönder! (+${CLAUDE_ODUL} ₺)</button>`;
     else if (claude.yaziyor) g.innerHTML = `<span class="cDurum">✻ Claude yazıyor… (koltuğunda otur ki patron çalıştığını sansın 😉)</span>`;
-    else g.innerHTML = `<span class="cDurum">📌 Görev: Claude'a <b>${kacis(is)}</b> yazdır. Ne istediğini yazıp gönder.</span>`;
+    else if (is) g.innerHTML = `<span class="cDurum">📌 Görev: Claude'a <b>${kacis(is)}</b> yazdır. Ne istediğini yazıp gönder.</span>`;
+    else g.innerHTML = `<span class="cDurum">✅ Claude'a verilecek işin kalmadı. Sohbet edebilirsin.</span>`;
     const t = g.querySelector('.cTeslim'); if (t) t.onclick = teslim;
   }
   const bicimle = s => kacis(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\n/g, '<br>');
@@ -442,7 +468,7 @@ const PC = (() => {
     claude.mesajlar.push({ kim: 'ben', yazi });
     const is = claude.gorev || claudeIsSec();
     // görevle ilgili mi? (kelime geçmese de Claude anlayışlıdır: ilk istek görevi başlatır)
-    const gorevli = !claude.gorev && !claude.hazir;
+    const gorevli = !claude.gorev && !claude.hazir && !!is;
     let cevap;
     if (gorevli) { claude.gorev = is; cevap = metinYaz(is, yazi); }
     else cevap = sohbet(yazi);
@@ -474,6 +500,7 @@ const PC = (() => {
     if (!claude.hazir) return;
     cb.gorevBitti?.(CLAUDE_ODUL, `Claude: ${claude.gorev}`);
     Ses.para(); bildir(`📤 ${claude.gorev} gönderildi: +${CLAUDE_ODUL} ₺`, 'iyi');
+    claudeYapilan.add(claude.gorev);   // aynı Claude işi bir daha gelmez
     claude.hazir = false; claude.gorev = null; claude.siradaki = null; claude.mesajlar = [];
     claudeCiz();
   }
