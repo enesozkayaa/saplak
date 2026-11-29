@@ -118,6 +118,8 @@ const Sahne = (() => {
     kutu(0.08, 0.04, 0.08, 0xd8c060, kw2 - 0.15, 1.05, -0.05, kapiMentese, false);
     kutu(0.08, 0.04, 0.08, 0xd8c060, kw2 - 0.15, 1.05, 0.05, kapiMentese, false);
     yaziPano('ÇIKIŞ', 5.5, 2.45, z2 - 0.04, Math.PI, 0.6, 0.2, '#1a8a3a', '#fff');
+    inekTablosu(3.55, 1.55, z2 - 0.03);       // kapının sağında (içeriden bakınca) renkli inek tablosu
+    neonYazi(x1 + 0.03, 2.0, 4.3);            // patron duvarının en solunda sarı neon yazı
     // Doğu duvarında beyaz tahta
     kutu(0.05, 1.2, 2.6, 0xfafafa, x2 - 0.04, 1.6, 2.6, scene, false);
     yaziPano('HEDEF: %200 BÜYÜME!\nMOLA YOK ☕✖', x2 - 0.07, 1.65, 2.6, -Math.PI / 2, 2.4, 1.0, '#ffffff00', '#c0202a');
@@ -129,6 +131,57 @@ const Sahne = (() => {
     [[x1 + 0.03, 2.5, -2.4, Math.PI / 2], [x2 - 0.03, 2.5, -2.4, -Math.PI / 2]].forEach(([x, y, z, ry]) => {
       const s = new THREE.Mesh(new THREE.CircleGeometry(0.38, 32), new THREE.MeshBasicMaterial({ map: saatDoku })); s.position.set(x + (ry > 0 ? 0.01 : -0.01), y, z); s.rotation.y = ry; scene.add(s);
     });
+  }
+  // Duvar tablosu: turkuaz çiçekli zemin önünde güneş gözlüklü, puantiyeli ceketli, fularlı inek (kodla çizilir)
+  function inekTablosu(x, y, z) {
+    const W = 360, H = 520;
+    const t = tuval(W, H, g => {
+      g.fillStyle = '#5cc2b8'; g.fillRect(0, 0, W, H);
+      // çiçekler
+      const cicek = (cx, cy, r, yaprak, orta) => { g.fillStyle = yaprak; for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; g.beginPath(); g.ellipse(cx + Math.cos(a) * r * 0.7, cy + Math.sin(a) * r * 0.7, r * 0.55, r * 0.4, a, 0, 7); g.fill(); } g.fillStyle = orta; g.beginPath(); g.arc(cx, cy, r * 0.38, 0, 7); g.fill(); };
+      const halka = (cx, cy, r) => { g.fillStyle = '#f6d84a'; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fill(); g.fillStyle = '#f0a03a'; g.beginPath(); g.arc(cx, cy, r * 0.45, 0, 7); g.fill(); };
+      [[40, 60, 30], [320, 40, 26], [30, 250, 32], [330, 230, 30], [60, 430, 28], [300, 420, 26], [180, 30, 22]].forEach(([a, b, r], i) => (i % 2 ? halka(a, b, r) : cicek(a, b, r, '#f7b6cc', '#f6d84a')));
+      // ceket (pembe, mavi-sarı puantiyeli) ve yakalar
+      g.fillStyle = '#f2a8c0'; g.beginPath(); g.moveTo(40, H); g.quadraticCurveTo(50, 360, 130, 340); g.lineTo(230, 340); g.quadraticCurveTo(310, 360, 320, H); g.fill();
+      [[80, 420], [120, 470], [250, 420], [290, 470], [100, 380], [270, 380], [200, 490], [150, 430]].forEach(([a, b], i) => { g.fillStyle = i % 2 ? '#f6d84a' : '#6aa8e8'; g.beginPath(); g.arc(a, b, 10, 0, 7); g.fill(); });
+      g.fillStyle = '#f6c84a'; g.beginPath(); g.moveTo(130, 340); g.lineTo(175, 470); g.lineTo(150, 345); g.fill(); g.beginPath(); g.moveTo(230, 340); g.lineTo(185, 470); g.lineTo(210, 345); g.fill();
+      // boyun + fular
+      g.fillStyle = '#f4efe6'; g.fillRect(150, 280, 60, 80);
+      g.fillStyle = '#8ed4cc'; g.beginPath(); g.ellipse(180, 345, 55, 18, 0, 0, 7); g.fill(); g.beginPath(); g.moveTo(170, 350); g.lineTo(160, 440); g.lineTo(180, 435); g.lineTo(200, 440); g.lineTo(190, 350); g.fill();
+      // kulaklar
+      [[-1, 95], [1, 265]].forEach(([s, ex]) => { g.fillStyle = '#c8783a'; g.beginPath(); g.ellipse(ex, 120, 48, 24, s * -0.35, 0, 7); g.fill(); g.fillStyle = '#f2a0b8'; g.beginPath(); g.ellipse(ex, 120, 32, 13, s * -0.35, 0, 7); g.fill(); });
+      // kafa (beyaz, kahverengi lekeli)
+      g.fillStyle = '#f6f1e8'; g.beginPath(); g.ellipse(180, 170, 72, 100, 0, 0, 7); g.fill();
+      g.fillStyle = '#c8783a'; g.beginPath(); g.ellipse(130, 140, 34, 52, -0.2, 0, 7); g.fill(); g.beginPath(); g.ellipse(232, 150, 30, 46, 0.25, 0, 7); g.fill();
+      // başındaki çiçekler
+      cicek(150, 75, 16, '#f7b6cc', '#3a2a2a'); cicek(210, 72, 16, '#f7b6cc', '#3a2a2a'); g.fillStyle = '#2a2a30'; g.fillRect(168, 66, 24, 14);
+      // burun
+      g.fillStyle = '#f59ab4'; g.beginPath(); g.ellipse(180, 240, 52, 34, 0, 0, 7); g.fill();
+      g.fillStyle = '#c85a7a'; g.beginPath(); g.ellipse(160, 238, 9, 6, 0.3, 0, 7); g.fill(); g.beginPath(); g.ellipse(200, 238, 9, 6, -0.3, 0, 7); g.fill();
+      // sarı çerçeveli mor camlı güneş gözlüğü
+      g.lineWidth = 7; g.strokeStyle = '#f6c83a'; g.fillStyle = '#a87ac8';
+      [[140, 165], [220, 165]].forEach(([a, b]) => { g.beginPath(); g.roundRect(a - 36, b - 22, 72, 46, 14); g.fill(); g.stroke(); });
+      g.beginPath(); g.moveTo(176, 160); g.lineTo(184, 160); g.stroke();
+      g.fillStyle = '#ffffff88'; g.fillRect(118, 150, 16, 8); g.fillRect(198, 150, 16, 8);
+    });
+    const tablo = new THREE.Group(); tablo.position.set(x, y, z); tablo.rotation.y = Math.PI; scene.add(tablo);
+    kutu(0.96, 1.36, 0.04, 0x111111, 0, 0, 0, tablo, false);
+    const yuz = new THREE.Mesh(new THREE.PlaneGeometry(0.88, 1.28), new THREE.MeshLambertMaterial({ map: t })); yuz.position.z = 0.022; tablo.add(yuz);
+  }
+  // Sarı neon yazı: üç satır, parlayan harfler + duvara vuran hafif sarı ışık
+  function neonYazi(x, y, z) {
+    const t = tuval(512, 300, (g, W, H) => {
+      g.clearRect(0, 0, W, H); g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.font = '300 84px "Nunito", "Segoe UI", Arial'; if ('letterSpacing' in g) g.letterSpacing = '10px';
+      ['VERITAS', 'OMNIA', 'VINCIT'].forEach((s, i) => {
+        const yy = 60 + i * 92;
+        g.shadowColor = '#ffb020'; g.shadowBlur = 28; g.fillStyle = '#ffcf40'; g.fillText(s, W / 2, yy);
+        g.shadowBlur = 10; g.fillStyle = '#fff2c0'; g.fillText(s, W / 2, yy);
+      });
+    });
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(2.0, 1.17), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false }));
+    m.position.set(x + 0.02, y, z); m.rotation.y = Math.PI / 2; scene.add(m);
+    const isikN = new THREE.PointLight(0xffb030, 0.9, 3.2, 2); isikN.position.set(x + 0.4, y, z); scene.add(isikN);
   }
   // Ortak yazıcının görünüşü: kağıt sayısı kadar yükseklikte kağıt destesi, bekleyen çıktı varsa önde kağıt, kağıt yoksa kırmızı ışık
   const yazici = { kagit: null, cikti: null, isik: null };
