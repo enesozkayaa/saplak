@@ -93,8 +93,8 @@ const Ses = (() => {
     s.connect(g).connect(ana); s.start(ctx.currentTime + gecikme);
     return true;
   }
-  // Mikrofondan kısa kayıt: 1,6 sn. Sonuç: data: adresi (base64)
-  async function ahKaydet(sure = 1600) {
+  // Mikrofondan kayıt: 5 sn. Sonuç: data: adresi (base64)
+  async function ahKaydet(sure = 5000) {
     const akis = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
     const tip = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/ogg;codecs=opus', 'audio/webm'].find(t => window.MediaRecorder?.isTypeSupported?.(t));
     const kayit = new MediaRecorder(akis, { ...(tip ? { mimeType: tip } : {}), audioBitsPerSecond: 32000 });

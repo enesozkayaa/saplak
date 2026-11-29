@@ -5,7 +5,7 @@
 // =============================================================
 
 const Oyun = (() => {
-  const SURUM = 18;   // sw.js ONBELLEK numarasıyla aynı tut
+  const SURUM = 19;   // sw.js ONBELLEK numarasıyla aynı tut
   const $ = id => document.getElementById(id);
   const OF = Ofis, K = Karakter;
   const dokun = matchMedia('(pointer: coarse)').matches;
@@ -147,13 +147,14 @@ const Oyun = (() => {
   // ---------- "Ah!" sesleri ----------
   // Herkes bekleme odasında kendi "AH!" sesini kaydeder. Oda sahibi tüm sesleri toplar ve herkese gönderir;
   // şaplak yiyen kişinin kendi sesi herkeste çalınır.
+  const AH_SURE = 5000, AH_SINIR = 400000;   // kayıt süresi (ms) ve en büyük ses verisi (karakter)
   let benimAh = null, ahSesleri = {};
   try { benimAh = localStorage.getItem('sp.ah'); } catch (e) { }
-  function ahDurumCiz(y) { $('ahDurum').textContent = y || (benimAh ? '✅ Sesin kayıtlı (istersen yeniden kaydet)' : 'Henüz kayıt yok: Kaydet de, 1,5 saniye içinde "AH!" de.'); $('ahDurum').classList.toggle('var', !!benimAh && !y); }
+  function ahDurumCiz(y) { $('ahDurum').textContent = y || (benimAh ? '✅ Sesin kayıtlı (istersen yeniden kaydet)' : 'Henüz kayıt yok: Kaydet de, 5 saniye içinde "AH!" de (istersen birkaç kez).'); $('ahDurum').classList.toggle('var', !!benimAh && !y); }
   ahDurumCiz();
   function ahGeldi(id, veri) {
     if (!yonetici()) return;
-    if (veri != null && (typeof veri !== 'string' || !veri.startsWith('data:audio') || veri.length > 120000)) return;
+    if (veri != null && (typeof veri !== 'string' || !veri.startsWith('data:audio') || veri.length > AH_SINIR)) return;
     if (veri) ahSesleri[id] = veri; else delete ahSesleri[id];
     ahYay();
   }
@@ -164,10 +165,13 @@ const Oyun = (() => {
   }
   $('ahKaydetBtn').onclick = async () => {
     const b = $('ahKaydetBtn'); if (b.disabled) return;
-    Ses.baslat(); b.disabled = true; b.classList.add('kayitta'); b.textContent = '🎙️ Şimdi "AH!" de!';
+    Ses.baslat(); b.disabled = true; b.classList.add('kayitta');
+    // 5 saniye kayıt, düğmede geri sayım
+    let kalan = AH_SURE / 1000; b.textContent = `🎙️ "AH!" de… ${kalan}`;
+    const sayac = setInterval(() => { kalan--; if (kalan > 0) b.textContent = `🎙️ "AH!" de… ${kalan}`; }, 1000);
     try {
-      const veri = await Ses.ahKaydet(1600);
-      if (veri.length > 120000) throw new Error('uzun');
+      let veri; try { veri = await Ses.ahKaydet(AH_SURE); } finally { clearInterval(sayac); }
+      if (veri.length > AH_SINIR) throw new Error('uzun');
       const ok = await Ses.ahYukle('onizleme', veri);
       if (!ok) { ahDurumCiz('🤔 Ses duyulamadı, biraz daha yüksek sesle tekrar dene.'); }
       else {
