@@ -278,6 +278,32 @@ console.log('14) Satışçının cep telefonu');
   kontrol((ozel.b || []).some(m => m.tip === 'olmaz') && M6.telefonlar.get(1).durum === 'caliyor', 'ayaktayken telefon açılamaz');
 }
 
+console.log('15) Ortak yazıcı (İK çıktı görevi)');
+{
+  gelen.length = 0; Object.keys(ozel).forEach(k => delete ozel[k]);
+  Motor.baslat(oy.map((p, i) => ({ ...p, rol: i === 0 ? 'ik' : 'it' })), { sure: 300, huy: 'normal' }, cikis);
+  const M7 = Motor.M; M7.cikislar = []; M7.aciller = []; M7.telefonlar.clear(); Object.assign(M7.toplanti, { mailT: 1e9, basT: 1e9, sonT: 1e9 });
+  const otur = n => gonder(oy[n].id, { tip: 'ben', x: k(n).x, z: k(n).z, yaw: k(n).yaw, a: 0, c: 1 });
+  const yaziciya = n => gonder(oy[n].id, { tip: 'ben', x: O.YAZICI.x, z: O.YAZICI.z, yaw: Math.PI, a: 2 });
+  M7.t = 5; [0, 1, 2].forEach(otur);
+  gonder('a', { tip: 'yazdir', belge: 'İş sözleşmesi', odul: 90 });
+  kontrol((ozel.a || []).some(m => m.tip === 'yazdirOlmadi'), 'kağıt yokken yazdırılamaz');
+  gonder('a', { tip: 'kagitKoy' });
+  kontrol(M7.yazici.kagit === 0 && (ozel.a || []).some(m => m.tip === 'olmaz'), 'masadan kağıt konamaz (yazıcıya gitmek lazım)');
+  yaziciya(0); gonder('a', { tip: 'kagitKoy' });
+  kontrol(M7.yazici.kagit === Motor.YAZICI.kagitKoy, `yazıcıya ${Motor.YAZICI.kagitKoy} kağıt kondu`);
+  otur(0); gonder('a', { tip: 'yazdir', belge: 'İş sözleşmesi', odul: 90 });
+  kontrol((ozel.a || []).some(m => m.tip === 'yazdiriliyor') && M7.yazici.kagit === Motor.YAZICI.kagitKoy - 1, 'yazdırıldı, 1 kağıt gitti');
+  yaziciya(0); gonder('a', { tip: 'ciktiAl' });
+  kontrol(M7.o[0].para === 0, 'çıktı henüz hazır değilken alınamaz');
+  for (let i = 0; i < (Motor.YAZICI.sure + 0.5) * 10; i++) Motor.kare(0.1);
+  kontrol((ozel.a || []).some(m => m.tip === 'ciktiHazir'), 'çıktı hazır haberi geldi');
+  yaziciya(2); gonder('c', { tip: 'ciktiAl' });
+  kontrol(M7.o[2].para === 0 && M7.yazici.ciktilar.length === 1, 'başkası senin çıktını alamaz');
+  gonder('a', { tip: 'ciktiAl' });
+  kontrol(M7.o[0].para === 90 && (ozel.a || []).some(m => m.tip === 'ciktiAlindi'), 'çıktıyı alınca +90 ₺');
+}
+
 Motor.durdur();
 console.log(hata ? `\n${hata} HATA` : '\nHepsi tamam ✔');
 process.exit(hata ? 1 : 0);

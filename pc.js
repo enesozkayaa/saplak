@@ -141,7 +141,53 @@ const PC = (() => {
     isler.forEach((g, i) => { if (g && g.mail && simdi > g.sonDk) { bildir(`⌛ "${g.konu}" e-postasının süresi geçti.`); isler[i] = null; isler[i] = yeniIs(); degisti = true; } });
     if (degisti && aktif === null) islerAc();
   }
+  // ---------- Yazıcı görevleri (İnsan Kaynakları) ----------
+  // 1) yazıcıya kağıt koy  2) bilgisayardan Yazdır  3) yazıcıya gidip çıktını al → para (oda sahibi öder)
+  const BELGELER = ['İş sözleşmesi', 'İzin formu', 'Bordro', 'Performans raporu', 'Eğitim sertifikası', 'Zimmet tutanağı', 'Mesai çizelgesi'];
+  function yazdirIsYap() {
+    const belge = BELGELER.filter(b => !isler.some(g => g && g.belge === b))[Math.floor(Math.random() * 4)] || BELGELER[rnd(0, BELGELER.length - 1)];
+    return { yazdir: true, em: '🖨️', belge, durum: 'bekliyor', odul: rnd(80, 110), ad: `"${belge}" çıktısı al` };
+  }
+  const YAZDIR_DURUM = { bekliyor: '', gonderildi: '⏳ gönderiliyor…', yaziliyor: '🖨️ yazdırılıyor…', hazir: '📄 yazıcıda seni bekliyor!' };
+  let acikYazdir = null;
+  function yazdirAc(i) {
+    const g = isler[i]; aktif = 'yazdir'; acikYazdir = i;
+    const kagit = cb.yaziciKagit?.() ?? 0;
+    const ic = pencere(`🖨️ ${kacis(g.belge)} çıktısı`, `
+      <div class="yazdir">
+        <div class="ydBelge">📄 <b>${kacis(g.belge)}</b>.pdf · 1 sayfa</div>
+        <ol class="ydAdim">
+          <li class="${kagit > 0 ? 'tamam' : ''}">Yazıcıya kağıt koy <small>(yazıcının önünde <b>E</b>) · yazıcıda kağıt: <b class="ydKagit">${kagit}</b></small></li>
+          <li class="${g.durum !== 'bekliyor' ? 'tamam' : ''}">Buradan <b>Yazdır</b>'a bas</li>
+          <li class="${g.durum === 'hazir' ? 'simdi' : ''}">Yazıcıya git, <b>E</b> ile çıktını al → <b>+${g.odul} ₺</b></li>
+        </ol>
+        ${g.durum !== 'bekliyor' ? `<p class="ydDurum">${YAZDIR_DURUM[g.durum]}</p>` : '<button class="onay ydTus">🖨️ Yazdır</button>'}
+      </div>`, 'isP');
+    const t = ic.querySelector('.ydTus');
+    if (t) t.onclick = () => {
+      if ((cb.yaziciKagit?.() ?? 0) <= 0) { bildir('🖨️ Yazıcıda kağıt yok! Önce kalk, yazıcıya git ve E ile kağıt koy.'); Ses.hata(); return; }
+      g.durum = 'gonderildi'; cb.yazdir?.(g.belge, g.odul); Ses.tik(); yazdirAc(i);
+    };
+  }
+  function yazdirDurum(belge, durum, odul) {
+    const i = isler.findIndex(g => g && g.yazdir && g.belge === belge && g.durum !== 'bekliyor') ;
+    const j = i >= 0 ? i : isler.findIndex(g => g && g.yazdir && g.belge === belge);
+    if (j < 0) return;
+    const g = isler[j];
+    if (durum === 'alindi') {
+      Ses.para(); bildir(`✅ "${belge}" çıktısı alındı: +${odul ?? g.odul} ₺`, 'iyi');
+      isler[j] = null; isler[j] = yeniIs();
+      if (aktif === null || aktif === 'yazdir') islerAc();
+      return;
+    }
+    g.durum = durum;
+    if (aktif === 'yazdir') yazdirAc(j); else if (aktif === null) islerAc();
+  }
+  function yaziciGuncelle() { if (aktif === 'yazdir' && isler[acikYazdir]?.yazdir) yazdirAc(acikYazdir); }
+
   function yeniIs() {
+    // İK: aynı anda en fazla 2 yazıcı görevi
+    if (rol === 'ik' && isler.filter(g => g && g.yazdir).length < 2 && Math.random() < 0.4) return yazdirIsYap();
     // aynı anda en fazla 2 e-posta görevi
     if (isler.filter(g => g && g.mail).length < 2 && Math.random() < 0.3) { const m = mailIsYap(); if (m) return m; }
     const havuz = GOREVLER[rol].filter(g => !isler.some(i => i && i.ad === g.ad));
@@ -176,7 +222,7 @@ const PC = (() => {
     const ic = pencere('📋 İş Listesi', `
       <div class="isListe">
         ${acil ? `<button class="isSatir acilSatir" data-acil="1"><span class="isEm">🚨</span><span class="isAd"><b>ACİL:</b> ${acil.is.ad} <small class="acilSayac"></small></span><b>+${acil.odul} ₺</b></button>` : ''}
-        ${isler.map((g, i) => `<button class="isSatir" data-i="${i}"><span class="isEm">${g.em}</span><span class="isAd">${g.ad}${g.mail ? ` <small class="sonSaat">⏰ en geç ${dkYazi(g.sonDk)}</small>` : ''}</span><b>+${g.odul} ₺</b></button>`).join('')}
+        ${isler.map((g, i) => `<button class="isSatir" data-i="${i}"><span class="isEm">${g.em}</span><span class="isAd">${g.ad}${g.mail ? ` <small class="sonSaat">⏰ en geç ${dkYazi(g.sonDk)}</small>` : ''}${g.yazdir && g.durum !== 'bekliyor' ? ` <small class="sonSaat">${YAZDIR_DURUM[g.durum]}</small>` : ''}</span><b>+${g.odul} ₺</b></button>`).join('')}
         <button class="isSatir claudeIs" data-c="1"><span class="isEm claudeLogo">✻</span><span class="isAd">${cg ? (claude.hazir ? `Claude'un yazdığı ${kacis(cg)} hazır: gönder!` : claude.yaziyor ? `Claude ${kacis(cg)} yazıyor…` : `Claude'a ${kacis(cg)} yazdır`) : `Claude'a ${kacis(claudeIsSec())} yazdır`}</span><b>+${CLAUDE_ODUL} ₺</b></button>
       </div>
       <p class="pIpucu">💡 Claude yazarken biraz boşta kalırsın… Ama koltuğun boş kalırsa patron görür!</p>`, 'islerP');
@@ -222,6 +268,7 @@ const PC = (() => {
   function isBasla(i) {
     const g = isler[i];
     if (g.mail) return mailYaz(g);
+    if (g.yazdir) return yazdirAc(i);
     aktif = g;
     const ic = pencere(`${g.em} ${g.ad}`, '<div class="mini"></div>', 'isP');
     g.kur(ic.querySelector('.mini'), () => isBitti(i));
@@ -397,7 +444,10 @@ const PC = (() => {
       'yeni şifre kuralları duyurusu': `Hazır! 🔐 **Yeni Şifre Kuralları**\n\n1. En az 12 karakter olmalı.\n2. Büyük harf, küçük harf, sayı ve sembol içermeli.\n3. "123456" ve "patron123" artık **yasak**.\n4. Şifreler 90 günde bir değişecek.\n5. Şifreni ekranın kenarına yapıştırma. Evet, sana diyorum. 🙂`,
       'devre test raporu': `Hazırladım! ⚡ **Devre Test Raporu**\n\n• Besleme gerilimi: 5,02 V ✅\n• Akım tüketimi: 120 mA (sınırın altında)\n• Osiloskop: 1 kHz kare dalga temiz, gürültü yok\n• Sorun: R7 direnci biraz ısınıyor, 1/2 W'lık ile değiştirilmeli\n\n**Sonuç:** Kart seri üretime uygun. 👍`,
       'ürün kullanım kılavuzu': `Tabii! 📘 **Kullanım Kılavuzu**\n\n**1. Kurulum:** Cihazı düz bir yüzeye koyun, adaptörü takın.\n**2. Açma:** Güç düğmesine 2 saniye basılı tutun. Yeşil ışık yanar.\n**3. Uyarı:** Cihazı suya sokmayın. Patrona da vermeyin. 🙂\n**4. Sorun giderme:** Çalışmazsa kapatıp açın.\n\nGaranti süresi: 2 yıl.`,
-      'sütölçer teklif e-postası': `Tabii! 📨\n\n**Konu:** Sütölçer Teklifi\n\nSayın Yetkili,\nGörüşmemizin ardından sağım ünitelerinize uygun sütölçer teklifimizi ekte sunuyoruz.\n• Her ineğin süt miktarını sağım anında ölçer 🥛\n• Verileri telefondan takip edebilirsiniz\n• Kurulum ve 2 yıl garanti dahildir\n\nTeklifimiz 15 gün geçerlidir. Sorularınız için her zaman buradayım.\nSaygılarımla 💼`,
+      'iş ilanı metni': `Hazır! 📢 **İş İlanı: Satış Temsilcisi**\n\n**Aranan nitelikler:**\n• En az 3 yıl satış deneyimi\n• Hayvancılık sektörünü bilen\n• B sınıfı ehliyet\n\n**Sunduklarımız:** Prim sistemi, öğle yemeği (Metin Usta Kebap 🥙), eğitim imkânları.\n\nBaşvurular için: ik@cowealthy.com`,
+      'yeni çalışan karşılama e-postası': `Tabii! 👋\n\n**Konu:** Aramıza hoş geldin!\n\nMerhaba,\nYarın 08:00'de seni kapıda karşılayacağız. Giriş kartın, bilgisayarın ve e-posta hesabın hazır.\nİlk gün ofisi gezip ekiple tanışacaksın, öğlen de birlikte yemek yiyeceğiz.\n\nSorun olursa İK her zaman yanında. 🙂`,
+      'izin politikası duyurusu': `Hazırladım! 🏖️ **Yıllık İzin Politikası**\n\n1. İzin talepleri en az 1 hafta önceden İK'ya bildirilir.\n2. Aynı ekipten aynı anda en fazla 2 kişi izne çıkabilir.\n3. Kullanılmayan izinler bir sonraki yıla devredilir.\n4. Mesai saatinde şaplak atmak izin sayılmaz. 😄`,
+      'sütölçer teklif e-postası':`Tabii! 📨\n\n**Konu:** Sütölçer Teklifi\n\nSayın Yetkili,\nGörüşmemizin ardından sağım ünitelerinize uygun sütölçer teklifimizi ekte sunuyoruz.\n• Her ineğin süt miktarını sağım anında ölçer 🥛\n• Verileri telefondan takip edebilirsiniz\n• Kurulum ve 2 yıl garanti dahildir\n\nTeklifimiz 15 gün geçerlidir. Sorularınız için her zaman buradayım.\nSaygılarımla 💼`,
       'müşteri toplantı daveti': `Hazırladım! 📅\n\n**Konu:** Tanışma Toplantısı Daveti\n\nMerhaba,\nÇiftliğiniz için fan, sütölçer ve akıllı küpe çözümlerimizi anlatmak isteriz.\n**Önerilen zaman:** Salı 14:00 (yaklaşık 30 dk)\n**Yer:** Çiftliğinizde ya da çevrim içi\n\nSize uygun değilse başka bir saat önermeniz yeterli.\nİyi çalışmalar!`,
       'fuar sonrası takip e-postası': `Tabii! 🤝\n\n**Konu:** Fuarda Tanışmamızın Ardından\n\nMerhaba,\nFuarda standımızı ziyaret ettiğiniz için teşekkür ederiz. Konuştuğumuz **akıllı küpe** ile sürünüzü tek tek takip edebilirsiniz.\nİsterseniz size özel bir teklif hazırlayalım; hayvan sayınızı yazmanız yeterli.\n\nGörüşmek dileğiyle 🙂`,
       'aylık gider raporu': `Hazır! 🧾 **Aylık Gider Raporu**\n\n• Kira: 45.000 ₺\n• Personel: 380.000 ₺\n• Elektrik / su / internet: 12.400 ₺\n• Ofis malzemesi: 3.150 ₺\n• Yemek (Metin Usta Kebap 🥙): 9.800 ₺\n\n**Toplam:** 450.350 ₺. Geçen aya göre %4 artış var; en büyük artış yemek giderinde. 😄`,
@@ -437,7 +487,7 @@ const PC = (() => {
       k.innerHTML = `<div class="molaEm">🚫📦</div><b>Kovuldun!</b><span>${kacis(patronAd)} seni işten kovdu. Hesabın kapatıldı, paran sıfırlandı.</span><small>Gün sonuna kadar para kazanamazsın… ama ofiste dolaşmaya devam edebilirsin 😏</small>`;
       kok.appendChild(k);
     },
-    mailAl: m => mailEkle(m), acilIs, acilBitti, toplantiDavet, toplantiBasladi, toplantiKatildi, toplantiDustu, toplantiBitti, get toplantida() { return toplanti.durum === 'katildi'; },
+    yazdirDurum, yaziciGuncelle, mailAl: m => mailEkle(m), acilIs, acilBitti, toplantiDavet, toplantiBasladi, toplantiKatildi, toplantiDustu, toplantiBitti, get toplantida() { return toplanti.durum === 'katildi'; },
     mola, kur, kare, paraGoster, saatCiz, bildir, ROLLER,
     get claudeYaziyor() { return claude.yaziyor; },
     aktiflikFn(f) { aktifMi = f; },

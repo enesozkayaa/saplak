@@ -315,6 +315,15 @@ b.kovuldu { color: #c8201a; font-size: 12px; }
 .tAltyazi { color: #fff; background: #000a; border-radius: 6px; padding: 6px 10px; font-weight: 800; font-size: 14px; min-height: 2.4em; }
 .tAlt { color: #9ab; font-size: 12px; font-weight: 800; text-align: center; }
 
+/* Yazıcı görevi */
+.yazdir { display: grid; gap: 10px; }
+.ydBelge { background: #fff; border: 2px solid #d8e0ec; border-radius: 8px; padding: 10px; font-size: 15px; }
+.ydAdim { margin: 0; padding-left: 22px; display: grid; gap: 6px; font-weight: 800; }
+.ydAdim li small { display: block; font-weight: 700; opacity: .75; }
+.ydAdim li.tamam { color: #1a8a3a; } .ydAdim li.tamam::marker { content: '✔ '; }
+.ydAdim li.simdi { color: #c86a1a; animation: yanson .5s infinite alternate; }
+.ydDurum { margin: 0; font-weight: 900; color: #2a6ac8; font-size: 16px; }
+
 /* Chrome (tarayıcı) */
 .masaustu .ikon .tarayiciIkon { background: #fff; border-radius: 50%; width: 42px; height: 42px; display: grid; place-items: center; font-size: 30px; }
 .chromeP { width: 97%; height: 94%; max-height: 94%; }

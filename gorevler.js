@@ -25,6 +25,7 @@ const Gorevler = (() => {
     it: { ad: 'IT', em: '💻' },
     satis: { ad: 'İş Geliştirme / Satış', em: '💼' },
     muhasebe: { ad: 'Muhasebe', em: '🧾' },
+    ik: { ad: 'İnsan Kaynakları', em: '🧑‍💼' },
   };
   const tl = n => Number(n).toLocaleString('tr-TR');   // 12500 → "12.500"
 
@@ -498,6 +499,32 @@ const Gorevler = (() => {
   };
   Object.entries(EK2).forEach(([r, l]) => LISTE[r].push(...l));
 
+  // ---------------- İnsan Kaynakları (yazıcı görevleri pc.js'te) ----------------
+  LISTE.ik = [
+    { ad: 'Uygun CV\'leri seç', em: '📄', odul: 65, kur: (e, b) => { const adaylar = ['Ayşe K.', 'Burak T.', 'Ceren S.', 'Deniz Y.', 'Emre A.', 'Fatma D.', 'Gökhan B.', 'Hande Ç.', 'İlker M.']; const v = adaylar.map(a => ({ a, yil: rnd(0, 9) })); if (!v.some(x => x.yil >= 3)) v[0].yil = 5; M.sec(e, b, { yazi: 'Satış pozisyonu için <b>en az 3 yıl deneyimi</b> olan adayları seç.', ogeler: v.map(x => ({ em: '🧑', alt: `${x.a} · ${x.yil} yıl`, dogru: x.yil >= 3 })) }); } },
+      { ad: 'Yıllık izin hesabı', em: '🏖️', odul: 70, kur: (e, b) => M.hesap(e, b, { ipucu: 'Kalan izin = Hak − Kullanılan', sorular: Array.from({ length: 3 }, () => { const hak = sec1([14, 20, 26]), kul = rnd(1, hak - 1); return [`Yıllık izin hakkı ${hak} gün, ${kul} gün kullanılmış. Kalan = ? (gün)`, hak - kul]; }) }) },
+      { ad: 'Fazla mesai hesabı', em: '⏰', odul: 75, kur: (e, b) => M.hesap(e, b, { ipucu: 'Fazla mesai = saat × saatlik ücret × 1,5', sorular: Array.from({ length: 2 }, () => { const s = rnd(2, 10), u = sec1([100, 120, 150, 200]); return [`${s} saat fazla mesai, saatlik ücret ${u} ₺ → ödenecek = ? (₺)`, s * u * 1.5]; }) }) },
+      { ad: 'Mülakat soruları', em: '🎤', odul: 60, kur: (e, b) => M.quiz(e, b, { banka: [
+        ['Mülakatta adaya hangisi sorulmaz?', ['Evlenmeyi düşünüyor musunuz?', 'Neden bu işi istiyorsunuz?', 'Güçlü yönleriniz neler?', 'Önceki işinizde ne yaptınız?'], 0],
+        ['Adayı değerlendirirken en önemlisi?', ['İş için gereken beceri ve deneyim', 'Kıyafetinin rengi', 'Hangi takımı tuttuğu', 'Burcu'], 0],
+        ['Mülakat sonrası adaya ne yapılır?', ['Olumlu ya da olumsuz geri dönüş yapılır', 'Hiç aranmaz', 'Engellenir', 'Şaplak atılır'], 0],
+        ['Referans kontrolü neden yapılır?', ['Adayın önceki iş performansını doğrulamak için', 'Eğlence için', 'Maaşı düşürmek için', 'Gerek yok'], 0],
+        ['İyi bir iş ilanında ne olmalı?', ['Görev tanımı ve aranan nitelikler', 'Sadece "eleman aranıyor"', 'Patronun fotoğrafı', 'Hiçbir şey'], 0],
+      ] }) },
+      { ad: 'Yeni çalışan karşılama', em: '🤝', odul: 60, kur: (e, b) => M.sira(e, b, { yazi: 'Yeni çalışanın ilk gününü <b>doğru sırayla</b> planla.', ogeler: ['🪪 Giriş kartını ver', '💻 Bilgisayar ve e-posta hesabını aç', '🏢 Ofisi gezdir', '👥 Ekiple tanıştır', '🥙 Öğle yemeğine götür'] }) },
+      { ad: 'Personel dosyası aç', em: '🗂️', odul: 60, kur: (e, b) => { const ad = sec1(['Ayşe Yılmaz', 'Mehmet Kaya', 'Zeynep Demir', 'Can Şahin', 'Elif Çelik']); M.yaz(e, b, { yazi: 'Yeni personel dosyasının adını aynen yaz:', metin: `PER-${rnd(1000, 9999)} ${ad}` }); } },
+      { ad: 'Eğitimleri eşleştir', em: '🎓', odul: 60, kur: (e, b) => M.eslestir(e, b, { yazi: 'Her çalışana uygun eğitimi eşle.', ciftler: [['🔧 Mekanik', 'İş güvenliği eğitimi'], ['💼 Satış', 'Müşteri ilişkileri eğitimi'], ['🧾 Muhasebe', 'Yeni vergi mevzuatı eğitimi'], ['💻 IT', 'Siber güvenlik eğitimi']] }) },
+      { ad: 'Performans puanı gir', em: '⭐', odul: 50, kur: (e, b) => { const h = rnd(40, 98); M.kaydir(e, b, { yazi: `Çalışanın yıllık performans puanını <b>${h}</b> olarak gir (±1).`, min: 0, max: 100, hedef: h, tol: 1, birim: 'puan', renk: '#f0a020' }); } },
+      { ad: 'Doğum günü listesi', em: '🎂', odul: 55, kur: (e, b) => { const ay = sec1(['Ocak', 'Mart', 'Mayıs', 'Ekim', 'Aralık']), ad = ['Ali', 'Veli', 'Ayşe', 'Can', 'Elif', 'Mert', 'Deniz', 'Selin', 'Burak']; const v = ad.map(a => ({ a, ay: Math.random() < 0.35 ? ay : sec1(['Şubat', 'Nisan', 'Haziran', 'Temmuz', 'Eylül']) })); if (!v.some(x => x.ay === ay)) v[0].ay = ay; M.sec(e, b, { yazi: `Pasta siparişi için doğum günü <b>${ay}</b> ayında olanları seç.`, ogeler: v.map(x => ({ em: '🎂', alt: `${x.a} · ${x.ay}`, dogru: x.ay === ay })) }); } },
+      { ad: 'İK soruları', em: '📚', odul: 60, kur: (e, b) => M.quiz(e, b, { banka: [
+        ['Deneme süresi genelde en fazla kaç ay?', ['2 ay', '2 yıl', '1 hafta', '10 yıl'], 0],
+        ['Yıllık ücretli izin neye göre artar?', ['Kıdeme (çalışma yılına)', 'Boy uzunluğuna', 'Masa numarasına', 'Kahve sayısına'], 0],
+        ['İşe girişte SGK bildirimi ne zaman yapılır?', ['İşe başlamadan önce', 'Bir yıl sonra', 'Hiç', 'İşten çıkınca'], 0],
+        ['Bordroda ne yazar?', ['Brüt maaş, kesintiler ve net maaş', 'Yemek tarifi', 'Hava durumu', 'Futbol skoru'], 0],
+        ['Çalışan memnuniyeti nasıl ölçülür?', ['Anketle', 'Tahminle', 'Şaplakla', 'Ölçülmez'], 0],
+      ] }) },
+  ];
+
   const CLAUDE_ISLER = {
     makine: ['proje ilerleme raporu', 'statik hesap özeti', 'toplantı tutanağı'],
     elektronik: ['devre test raporu', 'ürün kullanım kılavuzu', 'toplantı tutanağı'],
@@ -506,6 +533,7 @@ const Gorevler = (() => {
     it: ['sunucu kesintisi açıklaması', 'yeni şifre kuralları duyurusu', 'yedekleme betiği'],
     satis: ['sütölçer teklif e-postası', 'müşteri toplantı daveti', 'fuar sonrası takip e-postası'],
     muhasebe: ['aylık gider raporu', 'ödeme hatırlatma e-postası', 'bütçe özeti'],
+    ik: ['iş ilanı metni', 'yeni çalışan karşılama e-postası', 'izin politikası duyurusu'],
   };
 
   return { ROLLER, LISTE, CLAUDE_ISLER, etkinlikFn(f) { etkinlik = f; } };

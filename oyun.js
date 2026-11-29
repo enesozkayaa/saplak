@@ -5,7 +5,7 @@
 // =============================================================
 
 const Oyun = (() => {
-  const SURUM = 20;   // sw.js ONBELLEK numarasıyla aynı tut
+  const SURUM = 21;   // sw.js ONBELLEK numarasıyla aynı tut
   const $ = id => document.getElementById(id);
   const OF = Ofis, K = Karakter;
   const dokun = matchMedia('(pointer: coarse)').matches;
@@ -373,6 +373,7 @@ const Oyun = (() => {
       Sahne.yemekGoster(false); PC.mola(false); Sahne.kapiAc(0);
       if (O.yerIsaret) { Sahne.spriteSil(O.yerIsaret.yazi); Sahne.scene.remove(O.yerIsaret.halka); }
       O.telefonlar?.forEach(T => Sahne.telefonKaldir(T.t));
+      Sahne.yaziciDurum(0, 0);
       $('telefonPanel').classList.add('gizli');
     }
     O = null;
@@ -401,6 +402,7 @@ const Oyun = (() => {
     O.patron = { K: pK, s: { x: P.koltuk.x, z: P.koltuk.z, yaw: P.sirtYaw }, hedef: { x: P.koltuk.x, z: P.koltuk.z, yaw: P.sirtYaw }, durum: 'oturuyor', hedefNo: -1, isaret: null, isaretTur: null, balon: null, balonT: 0, koni };
     O.patronAd = (m.ayar.patronAd || '').trim() || 'Patron';
     O.patron.et = Sahne.etiketYap('👔 ' + O.patronAd, '#ffd84a');
+    O.yazici = { kagit: 0, bekleyen: [] }; Sahne.yaziciDurum(0, 0);
     // satışçıların masasında cep telefonu
     O.telefonlar = new Map();
     m.oyuncular.forEach(p => { if (p.rol === 'satis') { const t = Sahne.telefonEkle(p.koltuk); if (t) O.telefonlar.set(p.no, { t, durum: 'bekliyor', zilT: 0, k: OF.KOLTUKLAR[p.koltuk] }); } });
@@ -420,6 +422,8 @@ const Oyun = (() => {
         benimEposta: () => O?.eposta?.[O.benNo] || '',
         patron: () => ({ ad: O?.patronAd || 'Patron', eposta: O?.patronEposta || '' }),
         mailGonder: (kime, konu, metin) => eve({ tip: 'mail', kime, konu, metin }),
+        yazdir: (belge, odul) => eve({ tip: 'yazdir', belge, odul }),
+        yaziciKagit: () => O?.yazici?.kagit ?? 0,
         saatDk: () => (O ? Math.floor(OF.saatDk(Math.max(0, O.t), O.ayar.sure)) : 480),
         toplantiKisiler: () => O ? O.oyuncular.filter(p => !O.cikti.has(p.no)).map(p => ({ ad: p.ad, resim: resimler[p.kar], ben: p.no === O.benNo })) : [],
       });
@@ -476,7 +480,7 @@ const Oyun = (() => {
       case 'para': {
         O.para = m.para; oyuncuCiz(); PC.paraGoster(m.para);
         const e = $('benimPara'); e.classList.remove('zipla'); void e.offsetWidth; e.classList.add('zipla');
-        const Y = { saplak: ['🖐️ Şaplak attın: +', 'iyi'], cakmadi: ['🤫 Çaktırmadın! Bonus: +', 'iyi'], bildin: ['🎯 Doğru bildin: +', 'iyi'], bilindi: ['😬 Seni bildi! Ceza: ', 'kotu'], yakalandi: ['🚨 Patron yakaladı! Ceza: ', 'kotu'], azar: ['😡 Maaşından kesildi: ', 'kotu'], toplanti: ['📹 Toplantıya katıldın, prim: +', 'iyi'], toplantiKacti: ['📹 Toplantıya katılmadın! Kesinti: ', 'kotu'], gorevKahve: ['☕ Kahveli görev (+%50): +', 'iyi'], acil: ['🚨 Acil işi yetiştirdin! Prim: +', 'iyi'], acilKacti: ['🚨 Acil işi yetiştiremedin! Kesinti: ', 'kotu'], kovuldu: ['🚫 Kovuldun! Paran sıfırlandı: ', 'kotu'], telefon: ['📱 Müşteri memnun, satış geldi: +', 'iyi'], telefonKotu: ['📱 Müşteri pek memnun kalmadı: +', ''] }[m.neden];
+        const Y = { saplak: ['🖐️ Şaplak attın: +', 'iyi'], cakmadi: ['🤫 Çaktırmadın! Bonus: +', 'iyi'], bildin: ['🎯 Doğru bildin: +', 'iyi'], bilindi: ['😬 Seni bildi! Ceza: ', 'kotu'], yakalandi: ['🚨 Patron yakaladı! Ceza: ', 'kotu'], azar: ['😡 Maaşından kesildi: ', 'kotu'], toplanti: ['📹 Toplantıya katıldın, prim: +', 'iyi'], toplantiKacti: ['📹 Toplantıya katılmadın! Kesinti: ', 'kotu'], gorevKahve: ['☕ Kahveli görev (+%50): +', 'iyi'], acil: ['🚨 Acil işi yetiştirdin! Prim: +', 'iyi'], acilKacti: ['🚨 Acil işi yetiştiremedin! Kesinti: ', 'kotu'], kovuldu: ['🚫 Kovuldun! Paran sıfırlandı: ', 'kotu'], telefon: ['📱 Müşteri memnun, satış geldi: +', 'iyi'], cikti: ['🖨️ Çıktını aldın, görev tamam: +', 'iyi'], telefonKotu: ['📱 Müşteri pek memnun kalmadı: +', ''] }[m.neden];
         if (Y) akis(Y[0] + m.k + ' ₺', Y[1]);
         if (m.k < 0) Ses.kesinti(); else if (m.neden !== 'gorev') Ses.para();
         break;
@@ -537,6 +541,17 @@ const Oyun = (() => {
         break;
       case 'acilDuyuru': if (m.no !== O.benNo) akis(`🚨 Patron ${ad(m.no)}'a acil iş verdi!`, 'sari'); break;
       case 'telefon': telefonGeldi(m); break;
+      // ---------- Ortak yazıcı ----------
+      case 'yazici':
+        O.yazici = { kagit: m.kagit, bekleyen: m.bekleyen };
+        Sahne.yaziciDurum(m.kagit, m.bekleyen.length); PC.yaziciGuncelle?.(m.kagit);
+        break;
+      case 'kagitSesi': Ses.kagit(sesGucu(OF.YAZICI.x, OF.YAZICI.z)); break;
+      case 'yaziciCalisiyor': Ses.yazici(sesGucu(OF.YAZICI.x, OF.YAZICI.z)); break;
+      case 'yazdiriliyor': PC.yazdirDurum(m.belge, 'yaziliyor'); akis(`🖨️ "${m.belge}" yazdırılıyor…`); break;
+      case 'yazdirOlmadi': PC.yazdirDurum(m.belge, 'bekliyor'); akis('🖨️ ' + m.neden, 'sari'); Ses.hata(); break;
+      case 'ciktiHazir': PC.yazdirDurum(m.belge, 'hazir'); akis(`📄 "${m.belge}" çıktın yazıcıda! Git, E ile al.`, 'sari'); Ses.bildirim(); break;
+      case 'ciktiAlindi': PC.yazdirDurum(m.belge, 'alindi', m.odul); break;
       case 'kovuldu': {   // 16:30'dan sonra uyarı → işten kovuldu
         O.kovulan.add(m.no); O.uyari[m.no] = 0;
         const benim = m.no === O.benNo;
@@ -647,6 +662,7 @@ const Oyun = (() => {
     });
     return en;
   }
+  function yaziciyaYakin() { const b = O?.ben; return !!(b && !b.oturuyor && !b.azar && Math.hypot(b.x - OF.YAZICI.x, b.z - OF.YAZICI.z) < OF.YAZICI.menzil); }
   function kahveyeYakin() { const b = O?.ben; return !!(b && !b.oturuyor && !b.azar && Math.hypot(b.x - OF.KAHVE.x, b.z - OF.KAHVE.z) < OF.KAHVE.menzil); }
   function koltugaYakin() { const b = O?.ben; if (!b || b.oturuyor || b.azar) return false; const y = OF.kalkYeri(b.koltuk); return Math.hypot(b.x - y.x, b.z - y.z) < 1.1 || Math.hypot(b.x - b.koltuk.x, b.z - b.koltuk.z) < 0.9; }
   function eylem() {
@@ -661,6 +677,7 @@ const Oyun = (() => {
       return;
     }
     if (kahveyeYakin()) { eve({ tip: 'kahve' }); return; }
+    if (yaziciyaYakin()) { eve({ tip: O.yazici.bekleyen.includes(O.benNo) ? 'ciktiAl' : 'kagitKoy' }); return; }
     if (koltugaYakin()) return otur();
     akis('🖐️ Şaplak için birinin ARKASINA geç. Oturmak için koltuğuna git.', 'sari');
   }
@@ -938,6 +955,7 @@ const Oyun = (() => {
     if (!b || b.oturuyor || b.azar || O.bitti) { e.classList.add('gizli'); $('eylemBtn').textContent = '🖐️'; return; }
     const h = saplakHedefi();
     if (h !== null) { e.textContent = (dokun ? '🖐️ ' : 'E: ') + `ŞAPLAK! (${ad(h)})`; e.className = 'saplak'; $('eylemBtn').textContent = '🖐️'; }
+    else if (yaziciyaYakin()) { const benim = O.yazici.bekleyen.includes(O.benNo); e.textContent = (dokun ? (benim ? '📄 ' : '🖨️ ') : 'E: ') + (benim ? 'Çıktını al' : `Yazıcıya kağıt koy (kağıt: ${O.yazici.kagit})`); e.className = ''; $('eylemBtn').textContent = benim ? '📄' : '🖨️'; }
     else if (kahveyeYakin()) { e.textContent = (dokun ? '☕ ' : 'E: ') + 'Kahve iç (görevler +%50)'; e.className = ''; $('eylemBtn').textContent = '☕'; }
     else if (koltugaYakin()) { e.textContent = (dokun ? '🪑 ' : 'E: ') + 'Otur ve çalış'; e.className = ''; $('eylemBtn').textContent = '🪑'; }
     else { e.classList.add('gizli'); $('eylemBtn').textContent = '🖐️'; }

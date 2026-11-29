@@ -139,6 +139,9 @@ const Ses = (() => {
       gurultu(0.8, 0.08 * k, 2500, 'bandpass', 0.6, 3, 1800, 0.1);
       sesli(150, 400, 800, 0.15, 0.06 * k, 1.6, 130);
     },
+    // yazıcı: mekanik vızıltı + kağıt çekme sesleri
+    yazici(k = 1) { for (let i = 0; i < 6; i++) { gurultu(0.25, 0.1 * k, 900 + i * 60, 'bandpass', i * 0.45, 3); ton(140, 0.25, 'sawtooth', 0.025 * k, 120, i * 0.45); } gurultu(0.3, 0.12 * k, 3500, 'bandpass', 2.6, 2, 1500, 0.05); },
+    kagit(k = 1) { gurultu(0.35, 0.12 * k, 3000, 'bandpass', 0, 1.2, 1500, 0.05); gurultu(0.12, 0.15 * k, 300, 'lowpass', 0.3); },
     // cep telefonu zili: hızlı iki tonlu "dırırın dırırın"
     telefon(k = 1) { for (let i = 0; i < 8; i++) ton(i % 2 ? 1320 : 1560, 0.07, 'square', 0.045 * k, null, i * 0.075); },
     // kovuldu: üzgün trombon "vah vah vah vaaah"

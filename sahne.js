@@ -130,6 +130,14 @@ const Sahne = (() => {
       const s = new THREE.Mesh(new THREE.CircleGeometry(0.38, 32), new THREE.MeshBasicMaterial({ map: saatDoku })); s.position.set(x + (ry > 0 ? 0.01 : -0.01), y, z); s.rotation.y = ry; scene.add(s);
     });
   }
+  // Ortak yazıcının görünüşü: kağıt sayısı kadar yükseklikte kağıt destesi, bekleyen çıktı varsa önde kağıt, kağıt yoksa kırmızı ışık
+  const yazici = { kagit: null, cikti: null, isik: null };
+  function yaziciDurum(kagit, cikti) {
+    if (!yazici.kagit) return;
+    yazici.kagit.visible = kagit > 0; yazici.kagit.scale.y = Math.max(0.1, kagit / 10); yazici.kagit.position.y = 1.025 + 0.03 * Math.max(0.1, kagit / 10);
+    yazici.cikti.visible = cikti > 0;
+    yazici.isik.material.color.setHex(kagit > 0 ? 0x40d060 : 0xe83a2a);
+  }
   // Satışçının cep telefonu: masada klavyenin solunda; çalınca titrer ve ekranı yanar
   const masaGruplari = [];
   function telefonEkle(no) {
@@ -313,6 +321,12 @@ const Sahne = (() => {
     kutu(0.5, 1.0, 0.45, 0xf4f4f4, 2.5, 0.5, 6.15); silindir(0.17, 0.17, 0.45, new THREE.MeshPhongMaterial({ color: 0x7ac8f0, transparent: true, opacity: 0.7 }), 2.5, 1.25, 6.15);
     // Yazıcı (kuzey)
     kutu(1.0, 0.75, 0.5, 0xb8b8b8, -3.1, 0.375, -6.15); kutu(0.6, 0.25, 0.4, 0x404048, -3.1, 0.88, -6.15);
+    // kağıt haznesi (üstte, arkada) ve çıktı tepsisi (önde) — Sahne.yaziciDurum
+    kutu(0.34, 0.02, 0.26, 0x2a2a30, -3.1, 1.015, -6.2);
+    yazici.kagit = kutu(0.3, 0.06, 0.21, 0xffffff, -3.1, 1.03, -6.2, scene, false); yazici.kagit.visible = false;
+    kutu(0.4, 0.02, 0.2, 0x2a2a30, -3.1, 0.76, -5.82);
+    yazici.cikti = kutu(0.3, 0.012, 0.2, 0xffffff, -3.1, 0.776, -5.82, scene, false); yazici.cikti.visible = false;
+    yazici.isik = new THREE.Mesh(kutuG(0.05, 0.02, 0.05), new THREE.MeshBasicMaterial({ color: 0x40d060 })); yazici.isik.position.set(-2.85, 1.0, -5.96); scene.add(yazici.isik);
   }
 
   // ---------- Etiketler, baloncuklar ----------
@@ -373,7 +387,7 @@ const Sahne = (() => {
   function temizle(o) { o.traverse?.(c => { if (c.material?.map) c.material.map.dispose(); }); }
 
   return {
-    kur, render, etiketYap, baloncuk, saatAyarla, yemekGoster, kapiAc, KAPI, isikAyarla, ayinElemani, telefonEkle, telefonKaldir, get kapiAci() { return kapiAci; }, spriteSil, sapEfekt, sarsinti, ekranCiz, temizle, RENKLER,
+    kur, render, etiketYap, baloncuk, saatAyarla, yemekGoster, kapiAc, KAPI, isikAyarla, ayinElemani, telefonEkle, telefonKaldir, yaziciDurum, get kapiAci() { return kapiAci; }, spriteSil, sapEfekt, sarsinti, ekranCiz, temizle, RENKLER,
     get scene() { return scene; }, get camera() { return camera; }, get renderer() { return renderer; },
     get patronKoltuk() { return patronKoltuk; }, koltukG,
   };
