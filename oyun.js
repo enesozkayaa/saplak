@@ -5,7 +5,7 @@
 // =============================================================
 
 const Oyun = (() => {
-  const SURUM = 26;   // sw.js ONBELLEK numarasıyla aynı tut
+  const SURUM = 27;   // sw.js ONBELLEK numarasıyla aynı tut
   const $ = id => document.getElementById(id);
   const OF = Ofis, K = Karakter;
   const dokun = matchMedia('(pointer: coarse)').matches;
@@ -370,7 +370,7 @@ const Oyun = (() => {
       if (O.patron) { K.sil(O.patron.K); Sahne.spriteSil(O.patron.isaret); Sahne.spriteSil(O.patron.balon); Sahne.spriteSil(O.patron.et); Sahne.scene.remove(O.patron.koni); }
       OF.KOLTUKLAR.forEach(k => Sahne.ekranCiz(k.no, 'kapali'));
       if (O.kurye) { K.sil(O.kurye.K); Sahne.spriteSil(O.kurye.balon); }
-      Sahne.yemekGoster(false); PC.mola(false); Sahne.kapiAc(0);
+      Sahne.yemekGoster(false); PC.mola(false); PC.izleniyor(false); Sahne.kapiAc(0);
       if (O.yerIsaret) { Sahne.spriteSil(O.yerIsaret.yazi); Sahne.scene.remove(O.yerIsaret.halka); }
       O.telefonlar?.forEach(T => Sahne.telefonKaldir(T.t));
       Sahne.yaziciDurum(0, 0); Sahne.baskiGuncelle('bos', 0);
@@ -426,6 +426,7 @@ const Oyun = (() => {
         yazdir: (belge, odul) => eve({ tip: 'yazdir', belge, odul }),
         calisanlar: () => O ? O.oyuncular.filter(p => !O.cikti.has(p.no)).map(p => ({ no: p.no, ad: p.ad, eposta: O.eposta[p.no], ben: p.no === O.benNo })) : [],
         multinet: (kisiler, tutar) => eve({ tip: 'multinet', kisiler, tutar }),
+        gorevde: (acik, neden) => eve({ tip: 'gorevde', acik, neden }),
         yaziciKagit: () => O?.yazici?.kagit ?? 0,
         baski: () => O?.baski ? { ...O.baski, benNo: O.benNo, bitDk: Math.round(OF.saatDk(O.baski.bitT, O.ayar.sure)), koyOdul: Motor.BASKI.koyOdul, alOdul: Motor.BASKI.alOdul } : null,
         saatDk: () => (O ? Math.floor(OF.saatDk(Math.max(0, O.t), O.ayar.sure)) : 480),
@@ -484,7 +485,7 @@ const Oyun = (() => {
       case 'para': {
         O.para = m.para; oyuncuCiz(); PC.paraGoster(m.para);
         const e = $('benimPara'); e.classList.remove('zipla'); void e.offsetWidth; e.classList.add('zipla');
-        const Y = { saplak: ['🖐️ Şaplak attın: +', 'iyi'], cakmadi: ['🤫 Çaktırmadın! Bonus: +', 'iyi'], bildin: ['🎯 Doğru bildin: +', 'iyi'], bilindi: ['😬 Seni bildi! Ceza: ', 'kotu'], yakalandi: ['🚨 Patron yakaladı! Ceza: ', 'kotu'], azar: ['😡 Maaşından kesildi: ', 'kotu'], toplanti: ['📹 Toplantıya katıldın, prim: +', 'iyi'], toplantiKacti: ['📹 Toplantıya katılmadın! Kesinti: ', 'kotu'], gorevKahve: ['☕ Kahveli görev (+%50): +', 'iyi'], acil: ['🚨 Acil işi yetiştirdin! Prim: +', 'iyi'], acilKacti: ['🚨 Acil işi yetiştiremedin! Kesinti: ', 'kotu'], kovuldu: ['🚫 Kovuldun! Paran sıfırlandı: ', 'kotu'], telefon: ['📱 Müşteri memnun, satış geldi: +', 'iyi'], cikti: ['🖨️ Çıktını aldın, görev tamam: +', 'iyi'], multinet: ['🍽️ Multinet\'ler doğru yattı, prim: +', 'iyi'], baskiKoy: ['🧊 Koyduğun 3D parça basılıp alındı: +', 'iyi'], baskiAl: ['🧊 3D parçayı yazıcıdan çıkardın: +', 'iyi'], multinetKotu: ['🍽️ Multinet\'ler yanlış/eksik yattı, az prim: +', 'sari'], telefonKotu: ['📱 Müşteri pek memnun kalmadı: +', ''] }[m.neden];
+        const Y = { saplak: ['🖐️ Şaplak attın: +', 'iyi'], cakmadi: ['🤫 Çaktırmadın! Bonus: +', 'iyi'], bildin: ['🎯 Doğru bildin: +', 'iyi'], bilindi: ['😬 Seni bildi! Ceza: ', 'kotu'], yakalandi: ['🚨 Patron yakaladı! Ceza: ', 'kotu'], azar: ['😡 Maaşından kesildi: ', 'kotu'], toplanti: ['📹 Toplantıya katıldın, prim: +', 'iyi'], toplantiKacti: ['📹 Toplantıya katılmadın! Kesinti: ', 'kotu'], gorevKahve: ['☕ Kahveli görev (+%50): +', 'iyi'], acil: ['🚨 Acil işi yetiştirdin! Prim: +', 'iyi'], acilKacti: ['🚨 Acil işi yetiştiremedin! Kesinti: ', 'kotu'], kovuldu: ['🚫 Kovuldun! Paran sıfırlandı: ', 'kotu'], telefon: ['📱 Müşteri memnun, satış geldi: +', 'iyi'], cikti: ['🖨️ Çıktını aldın, görev tamam: +', 'iyi'], multinet: ['🍽️ Multinet\'ler doğru yattı, prim: +', 'iyi'], baskiKoy: ['🧊 Koyduğun 3D parça basılıp alındı: +', 'iyi'], baskiAl: ['🧊 3D parçayı yazıcıdan çıkardın: +', 'iyi'], izlendi: ['👀 Patron izlerken işi bitirdin, prim: +', 'iyi'], multinetKotu: ['🍽️ Multinet\'ler yanlış/eksik yattı, az prim: +', 'sari'], telefonKotu: ['📱 Müşteri pek memnun kalmadı: +', ''] }[m.neden];
         if (Y) akis(Y[0] + m.k + ' ₺', Y[1]);
         if (m.k < 0) Ses.kesinti(); else if (m.neden !== 'gorev') Ses.para();
         break;
@@ -507,10 +508,27 @@ const Oyun = (() => {
         Ses.hmm();
         break;
       case 'kontrol': Ses.hmm(); break;
+      // ---------- Patron başında dikilip görevini izliyor ----------
+      case 'izlemeyeGeliyor':
+        if (m.no === O.benNo) { buyuk('👀 PATRON SANA GELİYOR!', 'Görevini izleyecek… bitir, bırakma!', 2400); Ses.uyari(); }
+        else akis(`👀 Patron ${ad(m.no)}'ın işini izlemeye gidiyor…`, 'sari');
+        break;
+      case 'izliyor':
+        Ses.hmm();
+        if (m.no === O.benNo) { PC.izleniyor(true); akis('👀 Patron arkanda! Görevi bitirene kadar izleyecek. Kalkma, görevi kapatma!', 'sari'); }
+        else akis(`👀 Patron ${ad(m.no)}'ın arkasında dikilmiş, izliyor. (Patron o tarafa bakıyor!)`, 'sari');
+        break;
+      case 'izlemeBitti':
+        if (m.no === O.benNo) {
+          PC.izleniyor(false);
+          if (m.iyi === true) { buyuk('👍 AFERİN!', 'Patron: "İşte böyle çalışılır!"', 2000); Ses.dogru(); }
+          else if (m.iyi === null && !m.sessiz) akis('😮‍💨 Patron sıkılıp masasına döndü.', 'sari');
+        } else if (m.iyi === true) akis(`👍 Patron ${ad(m.no)}'ı tebrik etti.`);
+        break;
       case 'temiz': if (m.no === O.benNo) { buyuk('👍 KURTULDUN!', 'Patron: "Hmm… iyi, çalış böyle."', 2000); Ses.dogru(); } else akis(`👍 Patron ${ad(m.no)}'ı çalışırken buldu.`); break;
       case 'uyari': {
         O.uyari[m.no] = m.n;
-        const neden = m.neden === 'saplak' ? 'şaplak atarken yakaladı' : 'çalışmıyor diye uyardı';
+        const neden = m.neden === 'saplak' ? 'şaplak atarken yakaladı' : m.neden === 'birakti' ? 'izlerken işini yarım bıraktı diye uyardı' : 'çalışmıyor diye uyardı';
         if (m.no === O.benNo) { buyuk(`⚠️ UYARI! (${m.n}/2)`, `Patron seni ${neden}${m.n >= 2 ? '' : '. Bir daha olursa azar!'}`, 2400); Ses.uyari(); }
         else akis(`⚠️ Patron ${ad(m.no)}'ı ${neden} (${m.n}/2)`, 'kotu');
         Ses.hey(); oyuncuCiz();
@@ -647,6 +665,7 @@ const Oyun = (() => {
       const kel = K.TIPLER[O.oyuncular[m.h]?.kar]?.sac === 'kel';   // kel kafaya şaplak daha gür çıkar
       Ses.saplak(benYedim || m.v === O.benNo ? 1 : Math.min(1, sesGucu(m.x, m.z) * (kel ? 1.4 : 1)), O.oyuncular[m.h]?.id, kel);
       if (kel && h) { Sahne.sapEfekt(h.s.x, 1.85, h.s.z); if (!benYedim) Sahne.sarsinti(0.08); }
+      if (benYedim) PC.gorevKes();   // elindeki görev yarıda kalır
       if (benYedim) { Sahne.sarsinti(0.35); flas(); buyuk('🖐️ ŞAAAP!', m.gordu ? `${ad(m.v)} vurdu… ve patron gördü!` : 'Ensen yandı! Kim vurdu?', 1500); }
       if (m.gordu) { akis(`🚨 Patron gördü! ${ad(m.v)}, ${ad(m.h)}'a şaplak attı!`, 'kotu'); Ses.hey(); }
       else if (!benYedim && m.v !== O.benNo) akis(`🖐️ ${ad(m.h)} şaplak yedi! Kim vurdu acaba? 🤭`);
@@ -906,13 +925,13 @@ const Oyun = (() => {
       Sahne.ekranCiz(ko.no, oturan ? (no === O.benNo && PC.claudeYaziyor ? 'claude' : 'is') : 'kapali');
     });
   }
-  const GOREN = new Set(['bakiyor', 'yuruyor', 'kontrol', 'azarliyor']);
+  const GOREN = new Set(['bakiyor', 'yuruyor', 'kontrol', 'azarliyor', 'izliyor']);
   function patronKare(dt) {
     const pa = O.patron, h = pa.hedef, k = Math.min(1, dt * 8);
     pa.s.x += (h.x - pa.s.x) * k; pa.s.z += (h.z - pa.s.z) * k; pa.s.yaw += OF.aciFark(pa.s.yaw, h.yaw) * k;
     const oturuyor = ['oturuyor', 'donuyor', 'bakiyor', 'geriDonuyor'].includes(pa.durum);
     pa.K.position.set(pa.s.x, 0, pa.s.z); pa.K.rotation.y = pa.s.yaw;
-    const anim = oturuyor ? (pa.durum === 'oturuyor' ? 'otur' : 'oturBos') : pa.durum === 'yuruyor' ? 'yuru' : pa.durum === 'kontrol' ? 'bel' : pa.durum === 'azarliyor' ? 'isaret' : 'dur';
+    const anim = oturuyor ? (pa.durum === 'oturuyor' ? 'otur' : 'oturBos') : pa.durum === 'yuruyor' ? 'yuru' : pa.durum === 'kontrol' || pa.durum === 'izliyor' ? 'bel' : pa.durum === 'azarliyor' ? 'isaret' : 'dur';
     K.guncelle(pa.K, anim, dt, 1.9);
     // koltuk patronla birlikte döner
     const pk = Sahne.patronKoltuk;
@@ -923,7 +942,7 @@ const Oyun = (() => {
     km.material.opacity += ((gor ? 0.18 : 0) - km.material.opacity) * Math.min(1, dt * 6);
     pa.koni.position.set(pa.s.x, 0, pa.s.z); pa.koni.rotation.y = pa.s.yaw;
     // kafasının üstünde ❓ / ❗
-    const isaret = pa.durum === 'azarliyor' ? '❗' : (pa.hedefNo >= 0 && (pa.durum === 'yuruyor' || pa.durum === 'kontrol' || pa.durum === 'kalkiyor')) ? '❓' : null;
+    const isaret = pa.durum === 'azarliyor' ? '❗' : pa.durum === 'izliyor' ? '👀' : (pa.hedefNo >= 0 && (pa.durum === 'yuruyor' || pa.durum === 'kontrol' || pa.durum === 'kalkiyor')) ? '❓' : null;
     if (isaret !== pa.isaretTur) { Sahne.spriteSil(pa.isaret); pa.isaret = isaret ? Sahne.etiketYap(isaret + (pa.hedefNo >= 0 && isaret === '❓' ? ' ' + ad(pa.hedefNo) : ''), '#ffd84a') : null; pa.isaretTur = isaret; }
     if (pa.isaret) pa.isaret.position.set(pa.s.x, 2.35 + Math.sin(performance.now() / 150) * 0.05, pa.s.z);
     if (pa.et) { const otur = ['oturuyor', 'donuyor', 'bakiyor', 'geriDonuyor'].includes(pa.durum); pa.et.position.set(pa.s.x, otur ? 1.95 : 2.4, pa.s.z); pa.et.visible = pa.durum !== 'disarida'; }

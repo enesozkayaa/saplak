@@ -368,6 +368,47 @@ console.log('17) 3D yazıcı (Makine Mühendisi koyar, Mekanik çıkarır)');
   kontrol(M9.baski.durum === 'bos', 'başka meslekler 3D yazıcıyı kullanamaz');
 }
 
+console.log('18) Patron görev yapanın başında dikilip izler');
+{
+  const kur = () => {
+    gelen.length = 0; Object.keys(ozel).forEach(k => delete ozel[k]);
+    Motor.baslat(oy.map(p => ({ ...p, rol: 'it' })), { sure: 300, huy: 'normal' }, cikis);
+    const MZ = Motor.M; MZ.cikislar = []; MZ.aciller = []; MZ.telefonlar.clear(); Object.assign(MZ.toplanti, { mailT: 1e9, basT: 1e9, sonT: 1e9 });
+    MZ.t = 5; MZ.izleT = 0; MZ.patron.sure = 0;
+    return MZ;
+  };
+  const otur = n => gonder(oy[n].id, { tip: 'ben', x: k(n).x, z: k(n).z, yaw: k(n).yaw, a: 0, c: 1 });
+  const adim = (MZ, sn, kosul) => { for (let i = 0; i < sn * 20; i++) { [0, 1, 2].forEach(otur); Motor.kare(0.05); if (kosul && kosul()) return true; } return false; };
+  // a) görevi bitirirse aferin + prim
+  let MZ = kur(); [0, 1, 2].forEach(otur);
+  gonder('a', { tip: 'gorevde', acik: true });
+  const geldi = adim(MZ, 40, () => MZ.patron.durum === 'izliyor');
+  kontrol(geldi && MZ.patron.hedef === 0 && gelen.some(m => m.tip === 'izlemeyeGeliyor' && m.no === 0), 'patron görevdeki Ali\'nin başına gelip izlemeye başladı');
+  adim(MZ, 3);
+  kontrol(MZ.patron.durum === 'izliyor', 'görev bitene kadar izlemeye devam ediyor');
+  const p0 = MZ.o[0].para; MZ.o[0].sonGorev = -99;
+  gonder('a', { tip: 'gorev', k: 80, ad: 'Test' }); gonder('a', { tip: 'gorevde', acik: false, neden: 'bitti' });
+  kontrol(MZ.o[0].para - p0 === 80 + Motor.IZLE.odul && gelen.some(m => m.tip === 'izlemeBitti' && m.iyi === true) && MZ.patron.durum !== 'izliyor', `bitirince görev parası + ${Motor.IZLE.odul} ₺ prim, patron gidiyor`);
+  // b) şaplakla kesilirse ceza yok, izlemeye devam; sonra bırakırsa uyarı
+  MZ = kur(); [0, 1, 2].forEach(otur);
+  gonder('a', { tip: 'gorevde', acik: true });
+  adim(MZ, 40, () => MZ.patron.durum === 'izliyor');
+  gonder('a', { tip: 'gorevde', acik: false, neden: 'saplak' });
+  kontrol(MZ.patron.durum === 'izliyor' && MZ.o[0].uyari === 0, 'şaplakla yarıda kalınca uyarı yok, patron izlemeye devam');
+  gonder('a', { tip: 'gorevde', acik: true });
+  gonder('a', { tip: 'gorevde', acik: false, neden: 'birakti' });
+  kontrol(MZ.o[0].uyari === 1 && gelen.some(m => m.tip === 'uyari' && m.neden === 'birakti') && MZ.patron.durum !== 'izliyor', 'izlerken görevi bırakınca uyarı');
+  // c) izlerken kalkarsa uyarı
+  MZ = kur(); [0, 1, 2].forEach(otur);
+  gonder('b', { tip: 'gorevde', acik: true });
+  adim(MZ, 40, () => MZ.patron.durum === 'izliyor');
+  const kk = O.kalkYeri(k(1)); gonder('b', { tip: 'ben', x: kk.x, z: kk.z, yaw: 0, a: 2 }); Motor.kare(0.05);
+  kontrol(MZ.o[1].uyari === 1 && MZ.patron.durum !== 'izliyor', 'izlerken kalkınca uyarı');
+  // d) kimse görevde değilse izlemeye gelmez
+  MZ = kur(); [0, 1, 2].forEach(otur);
+  kontrol(!adim(MZ, 25, () => MZ.patron.durum === 'izliyor' || MZ.patron.sonra === 'izle'), 'görev yapan yoksa izlemeye gelmez');
+}
+
 Motor.durdur();
 console.log(hata ? `\n${hata} HATA` : '\nHepsi tamam ✔');
 process.exit(hata ? 1 : 0);

@@ -241,11 +241,30 @@ const PC = (() => {
   }
 
   // ---------- Pencere ----------
+  // ---------- Açık görev takibi (patron izlerken görevi bırakmak / şaplakla yarıda kalmak) ----------
+  let acikGorev = null;
+  function gorevAcildi(ad) { acikGorev = ad; cb.gorevde?.(true, 'ac'); }
+  function gorevKapandi(neden) { if (!acikGorev) return; acikGorev = null; cb.gorevde?.(false, neden); }
+  // şaplak yiyince elindeki görev yarıda kalır (baştan başlaman gerekir)
+  function gorevKes() {
+    if (!acikGorev || !kok) return;
+    const ad = acikGorev;
+    gorevKapandi('saplak');
+    aktif = null; pencereler.innerHTML = ''; cubukCiz();
+    bildir(`💥 Şaplak yedin! "${ad}" yarıda kaldı, baştan başla.`, 'kotu');
+    setTimeout(() => { if (aktif === null) islerAc(); }, 1200);
+  }
+  function izleniyor(v) {
+    if (!kok) return;
+    kok.querySelector('.izlemeRozet')?.remove();
+    if (v) { const d = document.createElement('div'); d.className = 'izlemeRozet'; d.textContent = '👀 Patron arkanda, seni izliyor! Görevi bitir…'; kok.appendChild(d); }
+  }
   function pencere(baslik, icerik, sinif = '') {
+    gorevKapandi('birakti');
     pencereler.innerHTML = '';
     const p = document.createElement('div'); p.className = 'pencere ' + sinif;
     p.innerHTML = `<div class="pBaslik"><span>${baslik}</span><button class="pKapat">✕</button></div><div class="pIcerik"></div>`;
-    p.querySelector('.pKapat').onclick = () => { aktif = null; pencereler.innerHTML = ''; cubukCiz(); };
+    p.querySelector('.pKapat').onclick = () => { gorevKapandi('birakti'); aktif = null; pencereler.innerHTML = ''; cubukCiz(); };
     const ic = p.querySelector('.pIcerik');
     if (typeof icerik === 'string') ic.innerHTML = icerik; else ic.appendChild(icerik);
     pencereler.appendChild(p);
@@ -286,11 +305,14 @@ const PC = (() => {
     if (!acil) return;
     aktif = 'acil';
     const ic = pencere(`🚨 ACİL: ${acil.is.em} ${acil.is.ad}`, '<div class="acilUst"><span class="acilSayac"></span></div><div class="mini"></div>', 'isP acilP');
-    acil.is.kur(ic.querySelector('.mini'), () => { if (!acil) return; cb.gorevBitti?.(acil.odul, 'ACİL: ' + acil.is.ad, true); bildir('📤 Acil iş patrona gönderildi!', 'iyi'); setTimeout(islerAc, 700); });
+    gorevAcildi('ACİL: ' + acil.is.ad);
+    const mini = ic.querySelector('.mini');
+    acil.is.kur(mini, () => { if (!acil || !mini.isConnected) return; cb.gorevBitti?.(acil.odul, 'ACİL: ' + acil.is.ad, true); if (acikGorev) { acikGorev = null; cb.gorevde?.(false, 'bitti'); } bildir('📤 Acil iş patrona gönderildi!', 'iyi'); setTimeout(islerAc, 700); });
     acilSayacCiz();
   }
   function acilBitti(ok) {
     acil = null;
+    if (aktif === 'acil') gorevKapandi(ok ? 'bitti' : 'sure');
     if (ok) Ses.para(); else bildir('⌛ Acil işin süresi doldu!');
     if (aktif === 'acil' || aktif === null) islerAc();
   }
@@ -304,7 +326,9 @@ const PC = (() => {
   const isKalmadi = () => !isler.some(Boolean) && !claude.gorev && !claudeIsSec();
   function isBitti(i) {
     const g = isler[i];
+    if (!g) return;
     if (!g.ozelOdeme) cb.gorevBitti?.(g.odul, g.ad);   // ozelOdeme: parayı oda sahibi kendisi hesaplar (ör. Multinet)
+    if (acikGorev) { acikGorev = null; cb.gorevde?.(false, 'bitti'); }
     if (!g.ozelOdeme) { Ses.para(); bildir(`✅ ${g.ad}: +${g.odul} ₺`, 'iyi'); }
     if (!ozelIs(g)) yapilan.add(g.ad);   // genel görev bir daha gelmez
     isler[i] = null; doldur();
@@ -315,8 +339,10 @@ const PC = (() => {
     if (g.mail) return mailYaz(g);
     if (g.yazdir) return yazdirAc(i);
     aktif = g;
-    const ic = pencere(`${g.em} ${g.ad}`, '<div class="mini"></div>', 'isP');
-    g.kur(ic.querySelector('.mini'), () => isBitti(i));
+    const ic = pencere(`${g.em} ${g.ad}`, '<div class="mini"></div>', `isP${g.bulmaca ? ' bulmacaP' : ''}`);
+    gorevAcildi(g.ad);
+    const mini = ic.querySelector('.mini');
+    g.kur(mini, () => { if (mini.isConnected) isBitti(i); });   // şaplakla kapanan pencereden geç gelen "bitti" sayılmaz
   }
   const hataSalla = el => { el.classList.remove('salla'); void el.offsetWidth; el.classList.add('salla'); Ses.hata(); };
 
@@ -560,7 +586,7 @@ const PC = (() => {
       k.innerHTML = `<div class="molaEm">🚫📦</div><b>Kovuldun!</b><span>${kacis(patronAd)} seni işten kovdu. Hesabın kapatıldı, paran sıfırlandı.</span><small>Gün sonuna kadar para kazanamazsın… ama ofiste dolaşmaya devam edebilirsin 😏</small>`;
       kok.appendChild(k);
     },
-    yazdirDurum, yaziciGuncelle, baskiGuncelle, mailAl: m => mailEkle(m), acilIs, acilBitti, toplantiDavet, toplantiBasladi, toplantiKatildi, toplantiDustu, toplantiBitti, get toplantida() { return toplanti.durum === 'katildi'; },
+    yazdirDurum, yaziciGuncelle, baskiGuncelle, gorevKes, izleniyor, get gorevAcik() { return !!acikGorev; }, mailAl: m => mailEkle(m), acilIs, acilBitti, toplantiDavet, toplantiBasladi, toplantiKatildi, toplantiDustu, toplantiBitti, get toplantida() { return toplanti.durum === 'katildi'; },
     mola, kur, kare, paraGoster, saatCiz, bildir, ROLLER,
     get claudeYaziyor() { return claude.yaziyor; },
     aktiflikFn(f) { aktifMi = f; },

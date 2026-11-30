@@ -5,6 +5,8 @@
 //   hesap (sayıyı yaz), kaydir (kaydırıcıyı ayarla), yaz (metni aynen yaz), quiz (doğru şık),
 //   anahtar (anahtarları desene göre aç/kapat), satir (hatalı satırı bul), talep (istenen numarayı bul),
 //   bekle (seç + ilerleme çubuğunu bekle)
+// BULMACALAR (el işi görevleri, B.*): boru (parçaları döndürüp hattı bağla), kaydirmaca (3x3 kaydırmalı yapboz),
+//   isik (bastığın düğme ve komşuları değişir, hepsini yak), kilit (şifreyi 🟢/⬆️/⬇️ ipuçlarıyla bul)
 // Yeni görev eklemek için LISTE'deki rolün dizisine { ad, em, odul, kur: el => motor(...) } ekle.
 // =============================================================
 
@@ -154,6 +156,132 @@ const Gorevler = (() => {
         const c = el.querySelector('.ilerleCubuk div'); let p = 0;
         el.querySelector('.onay').disabled = true;
         const z = setInterval(() => { if (!el.isConnected) return clearInterval(z); p += 4; c.style.width = p + '%'; etkinlik(); if (p >= 100) { clearInterval(z); el.querySelectorAll('i.kirmizi').forEach(i => { i.className = 'yesil'; }); setTimeout(bitti, 300); } }, 110);
+      };
+    },
+  };
+
+  // ---------------- Bulmaca motorları (el işi görevleri) ----------------
+  // Yönler bit olarak: K=1 (kuzey), D=2 (doğu), G=4 (güney), B=8 (batı)
+  const YON = [[0, -1, 1], [1, 0, 2], [0, 1, 4], [-1, 0, 8]];
+  const ters = b => ({ 1: 4, 2: 8, 4: 1, 8: 2 }[b]);
+  const dondur = m => ((m << 1) | (m >> 3)) & 15;   // saat yönünde 90°
+  const B = {
+    // Soldaki kaynaktan sağdaki hedefe hat kur: parçaya tıkla, döner.
+    boru(el, bitti, { yazi, n = 4, bas = '💧', son = '🚿', renk = '#3a9ae8', zemin = '#26323e', ince = false }) {
+      // rastgele, kendini kesmeyen yol: sol kenardan sağ kenara
+      let yol = null;
+      for (let deneme = 0; deneme < 200 && !yol; deneme++) {
+        const r0 = rnd(0, n - 1), gez = new Set([`0,${r0}`]), p = [[0, r0]];
+        const dfs = () => {
+          const [x, y] = p[p.length - 1];
+          if (x === n - 1 && p.length >= n + 2) return true;
+          for (const [dx, dy] of karistir(YON)) {
+            const nx = x + dx, ny = y + dy, k = `${nx},${ny}`;
+            if (nx < 0 || ny < 0 || nx >= n || ny >= n || gez.has(k)) continue;
+            gez.add(k); p.push([nx, ny]); if (dfs()) return true; p.pop(); gez.delete(k);
+          }
+          return false;
+        };
+        if (dfs() && p.length <= n * n - 2) yol = p;
+      }
+      const parca = Array.from({ length: n * n }, () => Math.random() < 0.5 ? 5 : 3);   // boş hücreler: düz (K-G) ya da köşe (K-D)
+      yol.forEach(([x, y], i) => {
+        const once = i === 0 ? [x - 1, y] : yol[i - 1], sonra = i === yol.length - 1 ? [x + 1, y] : yol[i + 1];
+        const yonu = ([ax, ay]) => YON.find(([dx, dy]) => dx === ax - x && dy === ay - y)[2];
+        parca[y * n + x] = yonu(once) | yonu(sonra);
+      });
+      for (let i = 0; i < parca.length; i++) for (let k = rnd(0, 3); k > 0; k--) parca[i] = dondur(parca[i]);
+      const basY = yol[0][1], sonY = yol[yol.length - 1][1];
+      // kaynaktan akış: hangi hücrelere su gidiyor, hedefe ulaştı mı?
+      const akis = () => {
+        const dolu = new Set(); let x = 0, y = basY, gel = 8;
+        for (let adim = 0; adim <= n * n; adim++) {
+          if (x < 0 || y < 0 || x >= n || y >= n) return { dolu, bitti: x === n && y === sonY };
+          const m = parca[y * n + x]; if (!(m & gel) || dolu.has(y * n + x)) return { dolu, bitti: false };
+          dolu.add(y * n + x);
+          const v = YON.find(q => q[2] === (m & ~gel)); if (!v) return { dolu, bitti: false };
+          x += v[0]; y += v[1]; gel = ters(v[2]);
+        }
+        return { dolu, bitti: false };
+      };
+      if (akis().bitti) { const [x1, y1] = yol[1]; parca[y1 * n + x1] = dondur(parca[y1 * n + x1]); }   // hazır çözülmüş gelmesin
+      const cizgi = m => [[1, '50,50 50,0'], [2, '50,50 100,50'], [4, '50,50 50,100'], [8, '50,50 0,50']].filter(([b]) => m & b).map(([, p]) => `<polyline points="${p}"/>`).join('');
+      el.innerHTML = `<p class="mYazi">${yazi}</p><div class="boruAlan" style="--zemin:${zemin};--renk:${renk};grid-template-rows:repeat(${n},1fr)">
+        <div class="boruUc" style="grid-row:${basY + 1}">${bas}</div>
+        <div class="boruIzgara" style="grid-row:1 / span ${n};grid-template-columns:repeat(${n},1fr)">${parca.map((_, i) => `<button data-i="${i}"><svg viewBox="0 0 100 100" class="${ince ? 'ince' : ''}"></svg></button>`).join('')}</div>
+        <div class="boruUc son" style="grid-row:${sonY + 1}">${son}</div></div>`;
+      const tuslar = [...el.querySelectorAll('[data-i]')];
+      let bitmis = false;
+      const ciz = () => {
+        const a = akis();
+        tuslar.forEach((t, i) => { t.querySelector('svg').innerHTML = cizgi(parca[i]); t.classList.toggle('dolu', a.dolu.has(i)); });
+        el.querySelector('.boruUc.son').classList.toggle('dolu', a.bitti);
+        if (a.bitti && !bitmis) { bitmis = true; tuslar.forEach(t => t.disabled = true); window.Ses?.dogru?.(); setTimeout(bitti, 700); }
+      };
+      tuslar.forEach((t, i) => { t.onclick = () => { if (bitmis) return; parca[i] = dondur(parca[i]); tik(); etkinlik(); ciz(); }; });
+      ciz();
+    },
+    // 3x3 kaydırmalı yapboz: boşluğun yanındaki parçaya tıkla, kayar. Hedef: 1'den 8'e sıralı.
+    kaydirmaca(el, bitti, { yazi, parcalar, renk = '#e8a040' }) {
+      const hedef = [0, 1, 2, 3, 4, 5, 6, 7, -1];
+      const d = hedef.slice(); let bos = 8, onceki = -1;
+      const komsu = i => [i - 3, i + 3, i % 3 ? i - 1 : -1, i % 3 < 2 ? i + 1 : -1].filter(k => k >= 0 && k < 9);
+      for (let k = 0; k < 14 || d.every((v, i) => v === hedef[i]); k++) {   // 14 rastgele kaydırma: en fazla 14 hamlede çözülür
+        const sec = komsu(bos).filter(x => x !== onceki), j = sec[Math.floor(Math.random() * sec.length)];
+        d[bos] = d[j]; d[j] = -1; onceki = bos; bos = j;
+      }
+      el.innerHTML = `<p class="mYazi">${yazi}</p><div class="kayAlan"><div class="kayIzgara" style="--renk:${renk}"></div>
+        <div class="kayHedef"><small>Hedef</small><div>${hedef.map(v => `<i>${v < 0 ? '' : `<b>${v + 1}</b>${parcalar[v]}`}</i>`).join('')}</div></div></div><p class="mYazi kayHamle"></p>`;
+      const izg = el.querySelector('.kayIzgara'); let hamle = 0, bitmis = false;
+      const ciz = () => {
+        izg.innerHTML = d.map((v, i) => v < 0 ? '<span class="kayBos"></span>' : `<button data-i="${i}" class="${v === hedef[i] ? 'yerinde' : ''}"><b>${v + 1}</b>${parcalar[v]}</button>`).join('');
+        el.querySelector('.kayHamle').textContent = `Hamle: ${hamle}`;
+        izg.querySelectorAll('[data-i]').forEach(b => { b.onclick = () => {
+          if (bitmis) return;
+          const i = +b.dataset.i, bo = d.indexOf(-1);
+          if (!komsu(bo).includes(i)) return hataSalla(b);
+          d[bo] = d[i]; d[i] = -1; hamle++; tik(); etkinlik(); ciz();
+          if (d.every((v, k) => v === hedef[k])) { bitmis = true; izg.classList.add('cozuldu'); window.Ses?.dogru?.(); setTimeout(bitti, 700); }
+        }; });
+      };
+      ciz();
+    },
+    // Işık paneli: bastığın lamba ve dört komşusu değişir. Hepsini yak.
+    isik(el, bitti, { yazi, n = 3, acik = '💡', kapali = '⚫', renk = '#ffe24a' }) {
+      const d = Array(n * n).fill(true);
+      const bas = i => { const x = i % n, y = Math.floor(i / n); [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dx, dy]) => { const a = x + dx, b = y + dy; if (a >= 0 && b >= 0 && a < n && b < n) d[b * n + a] = !d[b * n + a]; }); };
+      karistir([...Array(n * n).keys()]).slice(0, rnd(2, n === 3 ? 3 : 4)).forEach(bas);   // çözümden geriye bozulur: her zaman çözülebilir
+      if (d.every(Boolean)) bas(0);
+      el.innerHTML = `<p class="mYazi">${yazi}</p><div class="isikPano" style="grid-template-columns:repeat(${n},1fr);--renk:${renk}"></div><p class="mYazi isikIpucu">💡 Bastığın düğme ve sağı, solu, üstü, altı birlikte değişir.</p>`;
+      const p = el.querySelector('.isikPano'); let bitmis = false;
+      const ciz = () => {
+        p.innerHTML = d.map((v, i) => `<button data-i="${i}" class="${v ? 'yan' : ''}">${v ? acik : kapali}</button>`).join('');
+        p.querySelectorAll('[data-i]').forEach(b => { b.onclick = () => {
+          if (bitmis) return;
+          bas(+b.dataset.i); tik(); etkinlik(); ciz();
+          if (d.every(Boolean)) { bitmis = true; p.classList.add('cozuldu'); window.Ses?.dogru?.(); setTimeout(bitti, 700); }
+        }; });
+      };
+      ciz();
+    },
+    // Şifreli kilit: rakamları çevir, "Dene"ye bas; her hane için 🟢 doğru, ⬆️ daha büyük, ⬇️ daha küçük.
+    kilit(el, bitti, { yazi, hane = 3, em = '🔒', ad = 'Kilit' }) {
+      const sifre = Array.from({ length: hane }, () => rnd(0, 9)), d = Array(hane).fill(0);
+      el.innerHTML = `<p class="mYazi">${yazi}</p><div class="kilit"><div class="kilitBas">${em} ${kacis(ad)}</div>
+        <div class="kilitCarklar">${d.map((_, i) => `<div class="cark"><button data-y="${i}">▲</button><b data-r="${i}">0</b><button data-a="${i}">▼</button><i data-p="${i}"></i></div>`).join('')}</div>
+        <button class="onay kilitDene">🔑 Dene</button><div class="kilitGecmis"></div></div>`;
+      const yaz = i => { el.querySelector(`[data-r="${i}"]`).textContent = d[i]; };
+      el.querySelectorAll('[data-y]').forEach(b => { b.onclick = () => { const i = +b.dataset.y; d[i] = (d[i] + 1) % 10; yaz(i); tik(); etkinlik(); }; });
+      el.querySelectorAll('[data-a]').forEach(b => { b.onclick = () => { const i = +b.dataset.a; d[i] = (d[i] + 9) % 10; yaz(i); tik(); etkinlik(); }; });
+      const gecmis = el.querySelector('.kilitGecmis'); let bitmis = false;
+      el.querySelector('.kilitDene').onclick = () => {
+        if (bitmis) return;
+        const isaret = d.map((v, i) => v === sifre[i] ? '🟢' : v < sifre[i] ? '⬆️' : '⬇️');
+        d.forEach((_, i) => { el.querySelector(`[data-p="${i}"]`).textContent = isaret[i]; });
+        gecmis.insertAdjacentHTML('afterbegin', `<div><b>${d.join(' ')}</b> → ${isaret.join(' ')}</div>`);
+        etkinlik();
+        if (d.every((v, i) => v === sifre[i])) { bitmis = true; el.querySelector('.kilit').classList.add('acildi'); el.querySelector('.kilitBas').textContent = '🔓 Açıldı!'; window.Ses?.dogru?.(); setTimeout(bitti, 700); }
+        else hataSalla(el.querySelector('.kilitCarklar'));
       };
     },
   };
@@ -499,6 +627,42 @@ const Gorevler = (() => {
   };
   Object.entries(EK2).forEach(([r, l]) => LISTE[r].push(...l));
 
+  // ---------------- Bulmacalı el işi görevleri (her birinin kendine özel bulmacası) ----------------
+  const BULMACA = {
+    mekanik: [
+      { ad: 'Hidrolik hortumları bağla', em: '🛢️', odul: 95, bulmaca: true, kur: (e, b) => B.boru(e, b, { yazi: 'Pompadan pistona yağ gitsin: hortum parçalarına tıkla, döndür, hattı bağla.', bas: '🛢️', son: '⚙️', renk: '#f0a020', zemin: '#3a3226' }) },
+      { ad: 'Kontrol panelini sıfırla', em: '🎛️', odul: 90, bulmaca: true, kur: (e, b) => B.isik(e, b, { yazi: 'Pres makinesinin panelindeki <b>bütün lambaları yeşil yak</b>.', acik: '🟢', kapali: '🔴', renk: '#40d060' }) },
+      { ad: 'Alet çekmecesinin kilidi', em: '🧰', odul: 85, bulmaca: true, kur: (e, b) => B.kilit(e, b, { yazi: 'Usta şifreyi unutmuş! Rakamları çevir, <b>Dene</b>: 🟢 doğru, ⬆️ büyüt, ⬇️ küçült.', em: '🧰', ad: 'Alet çekmecesi' }) },
+    ],
+    elektronik: [
+      { ad: 'Devre yolunu tamamla', em: '⚡', odul: 95, bulmaca: true, kur: (e, b) => B.boru(e, b, { yazi: 'Pilden lambaya akım gitsin: devre parçalarına tıkla, döndür.', bas: '🔋', son: '💡', renk: '#ffd23a', zemin: '#1f4a2a', ince: true }) },
+      { ad: 'Sigorta panosunu aç', em: '🔌', odul: 95, bulmaca: true, kur: (e, b) => B.isik(e, b, { yazi: 'Panodaki <b>bütün sigortaları kaldır</b> (hepsi yansın).', n: 4, acik: '⚡', kapali: '▫️', renk: '#ffe24a' }) },
+      { ad: 'Osiloskop frekans kodu', em: '📟', odul: 85, bulmaca: true, kur: (e, b) => B.kilit(e, b, { yazi: 'Doğru frekans kodunu bul. Her denemede 🟢 doğru, ⬆️ büyüt, ⬇️ küçült.', em: '📟', ad: 'Osiloskop' }) },
+    ],
+    makine: [
+      { ad: 'Dişli kutusunu monte et', em: '⚙️', odul: 100, bulmaca: true, kur: (e, b) => B.kaydirmaca(e, b, { yazi: "Parçaları <b>1'den 8'e</b> sırala: boşluğun yanındaki parçaya tıkla, kayar.", parcalar: ['⚙️', '🔩', '🛞', '🪛', '🔧', '🧲', '🪝', '📐'], renk: '#9aa8b8' }) },
+      { ad: 'Soğutma kanalını döşe', em: '❄️', odul: 95, bulmaca: true, kur: (e, b) => B.boru(e, b, { yazi: 'Soğutucudan kalıba soğuk hava gitsin: kanal parçalarını döndür.', bas: '❄️', son: '🏭', renk: '#7ad8ff', zemin: '#2a3440' }) },
+    ],
+    bilgisayar: [
+      { ad: 'Anakartı topla', em: '🧩', odul: 100, bulmaca: true, kur: (e, b) => B.kaydirmaca(e, b, { yazi: "Bileşenleri <b>1'den 8'e</b> doğru yerlerine kaydır.", parcalar: ['🧠', '💾', '🎮', '🔌', '🌀', '📀', '🔋', '📡'], renk: '#3a8a5a' }) },
+      { ad: 'Sıvı soğutmayı bağla', em: '💧', odul: 95, bulmaca: true, kur: (e, b) => B.boru(e, b, { yazi: 'Pompadan işlemciye sıvı gitsin: boru parçalarını döndür.', bas: '🌀', son: '🧠', renk: '#40a0ff', zemin: '#1e2430' }) },
+    ],
+    it: [
+      { ad: "Ağ kablosunu switch'e çek", em: '🌐', odul: 95, bulmaca: true, kur: (e, b) => B.boru(e, b, { yazi: "Bilgisayardan switch'e kablo çek: kablo parçalarına tıkla, döndür.", n: 5, bas: '🖥️', son: '🗄️', renk: '#4ad0a0', zemin: '#232a33', ince: true }) },
+      { ad: 'Sunucu odası kapı kodu', em: '🚪', odul: 90, bulmaca: true, kur: (e, b) => B.kilit(e, b, { yazi: 'Sunucu odasının kapı kodu sıfırlanmış. 4 haneyi bul: 🟢 doğru, ⬆️ büyüt, ⬇️ küçült.', hane: 4, em: '🗄️', ad: 'Sunucu odası' }) },
+    ],
+    satis: [
+      { ad: 'Numune kutusunu paketle', em: '📦', odul: 90, bulmaca: true, kur: (e, b) => B.kaydirmaca(e, b, { yazi: "Fuar numunelerini kutuya <b>1'den 8'e</b> sırayla diz.", parcalar: ['🥛', '🌀', '🏷️', '📏', '📘', '🔌', '🧴', '🎁'], renk: '#c89a5a' }) },
+    ],
+    muhasebe: [
+      { ad: 'Kasayı aç', em: '💰', odul: 95, bulmaca: true, kur: (e, b) => B.kilit(e, b, { yazi: 'Şirket kasasının 4 haneli şifresini bul: 🟢 doğru, ⬆️ büyüt, ⬇️ küçült.', hane: 4, em: '💰', ad: 'Şirket kasası' }) },
+    ],
+    ik: [
+      { ad: 'Arşiv dolabının şifresi', em: '🗄️', odul: 85, bulmaca: true, kur: (e, b) => B.kilit(e, b, { yazi: 'Personel arşivinin kilidini aç: 🟢 doğru, ⬆️ büyüt, ⬇️ küçült.', em: '🗂️', ad: 'Arşiv dolabı' }) },
+    ],
+  };
+
+
   // ---------------- İnsan Kaynakları (yazıcı görevleri pc.js'te) ----------------
   LISTE.ik = [
     { ad: 'Uygun CV\'leri seç', em: '📄', odul: 65, kur: (e, b) => { const adaylar = ['Ayşe K.', 'Burak T.', 'Ceren S.', 'Deniz Y.', 'Emre A.', 'Fatma D.', 'Gökhan B.', 'Hande Ç.', 'İlker M.']; const v = adaylar.map(a => ({ a, yil: rnd(0, 9) })); if (!v.some(x => x.yil >= 3)) v[0].yil = 5; M.sec(e, b, { yazi: 'Satış pozisyonu için <b>en az 3 yıl deneyimi</b> olan adayları seç.', ogeler: v.map(x => ({ em: '🧑', alt: `${x.a} · ${x.yil} yıl`, dogru: x.yil >= 3 })) }); } },
@@ -524,6 +688,9 @@ const Gorevler = (() => {
         ['Çalışan memnuniyeti nasıl ölçülür?', ['Anketle', 'Tahminle', 'Şaplakla', 'Ölçülmez'], 0],
       ] }) },
   ];
+
+  // bulmacalı görevler (İK listesi yukarıda tanımlandıktan sonra eklenir)
+  Object.entries(BULMACA).forEach(([r, l]) => LISTE[r].push(...l));
 
   const CLAUDE_ISLER = {
     makine: ['proje ilerleme raporu', 'statik hesap özeti', 'toplantı tutanağı'],

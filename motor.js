@@ -23,7 +23,11 @@ const Motor = (() => {
   const YAZICI = { kagitKoy: 5, azami: 10, sure: 3 };   // ortak yazıcı: bir seferde 5 kağıt, en fazla 10, yazdırma 3 sn
   const TELEFON = { calma: 12, gorusme: 30, ilk: [20, 40], ara: [35, 70], odul: [100, 150], kotu: 20 };   // satışçının cep telefonu (sn / ₺)
   const ACIL_SURE = 50, ACIL_ODUL = 300, ACIL_CEZA = 150;   // acil iş: 50 sn içinde bitir → +300 ₺, bitiremezsen −150 ₺
-  const DISARI_SURE = [18, 28];   // patron kahve / telefon için odadan çıkınca kaç saniye dışarıda kalır
+  const DISARI_SURE = [18, 28];
+  // Patron arada bir, bilgisayarda görev yapan birinin arkasına gelip görev bitene kadar izler.
+  // Bitirirse aferin + prim; görevi bırakır ya da kalkarsa uyarı; çok uzarsa sıkılıp gider.
+  const IZLE = { ilk: [20, 45], ara: [45, 85], azami: 55, odul: 40, acikSn: 2 };
+  const IZLE_SOZLER = ['Hmm… devam et.', 'Ben buradayım, sen işine bak.', 'Böyle mi yapılıyor bu?', 'Hızlı ol biraz.', 'Dikkatli ol, hata yapma.', 'Ooo, bakalım…', 'Kahve içmeye mi geldin buraya?'];   // patron kahve / telefon için odadan çıkınca kaç saniye dışarıda kalır
   const KAHVE_SURE = 45, KAHVE_BEKLE = 90, KAHVE_CARPAN = 1.5;   // kahve: 45 sn boyunca görevler %50 fazla öder, sonra 90 sn tekrar içilemez
   const AZAR_SOZLER = [
     'Burası oyun yeri mi?!', 'Maaşını boşuna mı veriyoruz?', 'Bir daha görmeyeyim!', 'Raporlar nerede raporlar?!',
@@ -52,6 +56,7 @@ const Motor = (() => {
       sonYay: 0, sonOzel: 0,
       toplanti: toplantiPlanla(ayar.sure),
     };
+    M.izleT = rnd(...IZLE.ilk);   // patronun bir sonraki "başında dikilme" zamanı (en erken)
     M.cevaplar = [];
     M.baski = { durum: 'bos', koyan: -1, parca: '', basT: 0, bitT: 0, sonT: -99 };   // 3D yazıcı
     // İş Geliştirme / Satış elemanlarının cep telefonu ara sıra çalar
@@ -251,6 +256,16 @@ ${alici === 'mekanik' ? 'Mekanik' : 'Makine Mühendisi'} yazıcıya gidip parça
         if (m.c) o.sonCal = M.t;
         break;
       case 'calis': o.sonCal = M.t; break;
+      case 'gorevde': {   // bilgisayarda görev penceresi açıldı / kapandı (neden: bitti, birakti, saplak, sure)
+        o.gorevde = m.acik ? { t: M.t } : null;
+        const pa = M.patron;
+        if (!m.acik && pa.durum === 'izliyor' && pa.hedef === no) {
+          if (m.neden === 'bitti') izlemeBitir(true);
+          else if (m.neden === 'sure') izlemeBitir(null);
+          else if (m.neden !== 'saplak') izlemeBitir(false);   // şaplakla kesildiyse suç onda değil, izlemeye devam
+        }
+        break;
+      }
       case 'gorev': {
         if (m.acil) {   // patronun acil işi
           if (!o.acil || M.t >= o.acil.bitis || !oturuyor(o)) return;
@@ -264,6 +279,8 @@ ${alici === 'mekanik' ? 'Mekanik' : 'Makine Mühendisi'} yazıcıya gidip parça
         const kahveli = M.t < o.kahveBitis;
         if (kahveli) k = Math.round(k * KAHVE_CARPAN);
         o.sonGorev = M.t; o.sonCal = M.t; paraEkle(no, k, kahveli ? 'gorevKahve' : 'gorev'); o.ist.gorev++; o.ist.gorevPara += k;
+        o.gorevde = null;
+        if (M.patron.durum === 'izliyor' && M.patron.hedef === no) izlemeBitir(true);
         break;
       }
       case 'sapla': saplak(no, m.h | 0); break;
@@ -423,7 +440,7 @@ ${alici === 'mekanik' ? 'Mekanik' : 'Makine Mühendisi'} yazıcıya gidip parça
   }
 
   // ---------- Patron ----------
-  const GOREN = new Set(['bakiyor', 'yuruyor', 'kontrol', 'azarliyor']);
+  const GOREN = new Set(['bakiyor', 'yuruyor', 'kontrol', 'azarliyor', 'izliyor']);
   const patronGoruyor = () => GOREN.has(M.patron.durum);
   // 16:30'dan sonra uyarı alan işten kovulur: parası sıfırlanır, gün sonuna kadar para kazanamaz
   const KOVMA_DK = 16 * 60 + 30;
@@ -476,6 +493,8 @@ ${alici === 'mekanik' ? 'Mekanik' : 'Makine Mühendisi'} yazıcıya gidip parça
         if (pa.sure > 0) break;
         const supheli = enSupheli();
         if (supheli >= 0) { pa.durum = 'kalkiyor'; pa.sure = 0.6; pa.sonra = 'git'; pa.hedef = supheli; herkese({ tip: 'supheli', no: supheli }); break; }
+        const izle = izlenecek();
+        if (izle >= 0) { M.izleT = M.t + rnd(...IZLE.ara); pa.durum = 'kalkiyor'; pa.sure = 0.6; pa.sonra = 'izle'; pa.hedef = izle; herkese({ tip: 'gicir' }); herkese({ tip: 'izlemeyeGeliyor', no: izle }); break; }
         if (Math.random() < h.don) { pa.durum = 'donuyor'; pa.sure = 0.9; herkese({ tip: 'gicir' }); }
         else { pa.durum = 'kalkiyor'; pa.sure = 0.6; pa.sonra = 'devriye'; herkese({ tip: 'gicir' }); }
         break;
@@ -493,13 +512,14 @@ ${alici === 'mekanik' ? 'Mekanik' : 'Makine Mühendisi'} yazıcıya gidip parça
       case 'kalkiyor':
         if (pa.sure > 0) break;
         if (pa.sonra === 'git' && pa.hedef != null && !M.o[pa.hedef].cikti) { const n = hedefNokta(pa.hedef); yolaCik(n.x, n.z, 'git', pa.hedef); }
+        else if (pa.sonra === 'izle' && pa.hedef != null && !M.o[pa.hedef].cikti) { const n = hedefNokta(pa.hedef); yolaCik(n.x, n.z, 'izle', pa.hedef); }
         else if (pa.sonra === 'disari') yolaCik(5.5, 5.4, 'disari');
         else if (pa.sonra === 'devriye') { pa.yol = OF.devriye(Math.random() < 0.5); pa.mod = 'devriye'; pa.durum = 'yuruyor'; }
         else yolaCik(-6.1, 0, 'eve');
         break;
       case 'yuruyor': {
         // gidilen kişi yer değiştirdiyse yolu güncelle
-        if (pa.mod === 'git' && pa.hedef != null) {
+        if ((pa.mod === 'git' || pa.mod === 'izle') && pa.hedef != null) {
           const n = hedefNokta(pa.hedef), son = pa.yol[pa.yol.length - 1];
           if (son && Math.hypot(son[0] - n.x, son[1] - n.z) > 1.2) pa.yol = OF.yol(pa.x, pa.z, n.x, n.z);
           if (M.o[pa.hedef].cikti || M.o[pa.hedef].azar) { eveDonYol(); break; }
@@ -534,6 +554,17 @@ ${alici === 'mekanik' ? 'Mekanik' : 'Makine Mühendisi'} yazıcıya gidip parça
         eveDonYol();
         break;
       }
+      case 'izliyor': {   // görev yapanın arkasında dikilmiş, ekranına bakıyor
+        const o = M.o[pa.hedef];
+        if (!o || o.cikti || o.azar || o.kovuldu) { izlemeBitir(null, true); break; }
+        yawYaklas(Math.atan2(o.x - pa.x, o.z - pa.z), 5);
+        if (M.azarSira.length || OF.molaMi(M.t, M.sure) || toplantida()) { izlemeBitir(null, true); break; }
+        if (!oturuyor(o)) { izlemeBitir(false); break; }   // izlerken kalkıp gitti
+        pa.soz -= dt;
+        if (pa.soz <= 0 && pa.sure > 2) { pa.soz = rnd(5, 8); herkese({ tip: 'soz', yazi: IZLE_SOZLER[Math.floor(Math.random() * IZLE_SOZLER.length)] }); }
+        if (pa.sure <= 0) izlemeBitir(null);   // çok uzadı, sıkılıp gidiyor
+        break;
+      }
       case 'azarliyor': {
         const no = pa.azarNo, o = M.o[no];
         yawYaklas(Math.atan2(P.azarYeri.x - pa.x, P.azarYeri.z - pa.z), 5);
@@ -549,6 +580,21 @@ ${alici === 'mekanik' ? 'Mekanik' : 'Makine Mühendisi'} yazıcıya gidip parça
     }
   }
   function eveDonYol() { yolaCik(-6.1, 0, 'eve'); }
+  // kimi izlesin? bilgisayarda en az birkaç saniyedir görev yapan, oturan biri (öğle/toplantı değilken)
+  function izlenecek() {
+    if (M.t < M.izleT || OF.molaMi(M.t, M.sure) || toplantida()) return -1;
+    const aday = M.o.filter(o => !o.cikti && !o.azar && !o.kovuldu && o.gorevde && M.t - o.gorevde.t >= IZLE.acikSn && oturuyor(o)).map(o => o.no);
+    return aday.length ? aday[Math.floor(Math.random() * aday.length)] : -1;
+  }
+  // izleme bitti: iyi=true (görevi bitirdi), false (bıraktı/kalktı → uyarı), null (sıkıldı / başka iş çıktı)
+  function izlemeBitir(iyi, sessiz = false) {
+    const pa = M.patron, no = pa.hedef;
+    if (pa.durum !== 'izliyor') return;
+    if (iyi === true) paraEkle(no, IZLE.odul, 'izlendi');
+    herkese({ tip: 'izlemeBitti', no, iyi, sessiz });
+    if (iyi === false) uyariVer(no, 'birakti');
+    if (M.patron.durum === 'izliyor') eveDonYol();   // (uyarı azar başlattıysa eveDon zaten ayarlandı)
+  }
   function azarBasla() {
     const pa = M.patron;
     pa.durum = 'azarliyor'; pa.azarNo = M.azarSira[0]; pa.sure = AZAR_SURE; pa.soz = 0.3;
@@ -558,6 +604,13 @@ ${alici === 'mekanik' ? 'Mekanik' : 'Makine Mühendisi'} yazıcıya gidip parça
   function varis() {
     const pa = M.patron;
     if (pa.mod === 'git' && pa.hedef != null) { pa.durum = 'kontrol'; pa.sure = 2.2; herkese({ tip: 'kontrol', no: pa.hedef }); return; }
+    if (pa.mod === 'izle' && pa.hedef != null) {
+      const o = M.o[pa.hedef];
+      // vardığında hâlâ görevdeyse başında dikilir; değilse normal kontrol yapar
+      if (o && !o.cikti && o.gorevde && oturuyor(o)) { pa.durum = 'izliyor'; pa.sure = IZLE.azami; pa.soz = 2.5; herkese({ tip: 'izliyor', no: pa.hedef }); }
+      else { pa.durum = 'kontrol'; pa.sure = 2.2; herkese({ tip: 'kontrol', no: pa.hedef }); }
+      return;
+    }
     if (pa.mod === 'devriye') { yolaCik(-6.1, 0, 'eve'); return; }
     if (pa.mod === 'disari') { pa.yol = [[5.5, 6.6], [5.5, 8.3]]; pa.mod = 'koridor'; pa.durum = 'yuruyor'; return; }   // kapıdan koridora
     if (pa.mod === 'koridor') { pa.durum = 'disarida'; pa.sure = rnd(...DISARI_SURE); pa.mod = null; return; }
@@ -615,6 +668,6 @@ ${alici === 'mekanik' ? 'Mekanik' : 'Makine Mühendisi'} yazıcıya gidip parça
     if (M.o.filter(x => !x.cikti).length < 2 && !M.bitti) bitir();
   }
 
-  return { BASKI, MULTINET, YAZICI, TELEFON, KOVMA_DK: 16 * 60 + 30, ACIL_SURE, ACIL_ODUL, ACIL_CEZA, KAHVE_SURE, KAHVE_CARPAN, baslat, durdur, girdi, cikis: cikisYap, get M() { return M; }, ODUL, AZAR_SURE, TAHMIN_SURE, kare: dt => M && kare(dt) };
+  return { IZLE, BASKI, MULTINET, YAZICI, TELEFON, KOVMA_DK: 16 * 60 + 30, ACIL_SURE, ACIL_ODUL, ACIL_CEZA, KAHVE_SURE, KAHVE_CARPAN, baslat, durdur, girdi, cikis: cikisYap, get M() { return M; }, ODUL, AZAR_SURE, TAHMIN_SURE, kare: dt => M && kare(dt) };
 })();
 if (typeof module !== 'undefined') module.exports = Motor;
