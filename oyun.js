@@ -5,7 +5,7 @@
 // =============================================================
 
 const Oyun = (() => {
-  const SURUM = 27;   // sw.js ONBELLEK numarasıyla aynı tut
+  const SURUM = 28;   // sw.js ONBELLEK numarasıyla aynı tut
   const $ = id => document.getElementById(id);
   const OF = Ofis, K = Karakter;
   const dokun = matchMedia('(pointer: coarse)').matches;
@@ -15,14 +15,16 @@ const Oyun = (() => {
   const hex = n => '#' + n.toString(16).padStart(6, '0');
   const renkHex = no => hex(Sahne.RENKLER[no % Sahne.RENKLER.length]);
   const AZAMI = 6, ASGARI = 3;
-  // Oyundaki e-posta adresleri: isim@cowealthy.com (Türkçe harfler sadeleşir, boşluk nokta olur)
-  const ALAN = '@cowealthy.com';
+  // Oyundaki e-posta adresleri: isim@sirketadi.com (şirket adını oda sahibi lobide yazar; Türkçe harfler sadeleşir, boşluk nokta olur)
   const adSlug = ad => String(ad || '').toLocaleLowerCase('tr').replace(/[çğıöşüâîû]/g, c => ({ ç: 'c', ğ: 'g', ı: 'i', ö: 'o', ş: 's', ü: 'u', â: 'a', î: 'i', û: 'u' }[c])).replace(/\s+/g, '.').replace(/[^a-z0-9.]/g, '').replace(/\.+/g, '.').replace(/^\.|\.$/g, '') || 'calisan';
   const patronAdi = () => (lobi.ayar.patronAd || '').trim() || 'Patron';
+  const sirketAdi = ayar => (ayar?.sirketAd || '').trim() || 'Şirket';
+  // "Öz Kaynak A.Ş." → "@ozkaynakas.com"
+  const alanAdi = ayar => '@' + (adSlug(sirketAdi(ayar)).replace(/\./g, '') || 'sirket') + '.com';
   // herkesin adresi (aynı isim varsa sonuna numara eklenir)
-  function epostalar(oyuncular) {
-    const kullanilan = new Set([adSlug(patronAdi())]), sonuc = {};
-    oyuncular.forEach(p => { let s = adSlug(p.ad), n = 2; while (kullanilan.has(s)) s = adSlug(p.ad) + (n++); kullanilan.add(s); sonuc[p.no] = s + ALAN; });
+  function epostalar(oyuncular, alan, patronAd) {
+    const kullanilan = new Set([adSlug(patronAd)]), sonuc = {};
+    oyuncular.forEach(p => { let s = adSlug(p.ad), n = 2; while (kullanilan.has(s)) s = adSlug(p.ad) + (n++); kullanilan.add(s); sonuc[p.no] = s + alan; });
     return sonuc;
   }
   const YEREL_TEST = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /test/.test(location.search);
@@ -264,7 +266,8 @@ const Oyun = (() => {
     giyCiz(benS);
     [['secSure', 'sure', Number], ['secHuy', 'huy', String]].forEach(([el, k]) => $(el).querySelectorAll('button').forEach(b => { b.classList.toggle('secili', b.dataset.v === String(lobi.ayar[k])); b.disabled = !yonetici(); }));
     const pai = $('patronAdGir'); pai.disabled = !yonetici(); if (document.activeElement !== pai) pai.value = lobi.ayar.patronAd || '';
-    $('patronEposta').textContent = adSlug(patronAdi()) + ALAN;
+    const sai = $('sirketAdGir'); sai.disabled = !yonetici(); if (document.activeElement !== sai) sai.value = lobi.ayar.sirketAd || '';
+    epostaYaz();
     $('odaBilgi').classList.toggle('gizli', mod === 'yerel');
     $('lobiMikBtn').classList.toggle('gizli', mod === 'yerel');
     $('baslaBtn').classList.toggle('gizli', !yonetici());
@@ -272,14 +275,19 @@ const Oyun = (() => {
     else if (!/Sürümün/.test($('lobiDurum').textContent)) $('lobiDurum').textContent = 'Oda sahibi mesaiyi başlatacak…';
   }
   [['secSure', 'sure', Number], ['secHuy', 'huy', String]].forEach(([el, k, f]) => $(el).querySelectorAll('button').forEach(b => { b.onclick = () => { if (!yonetici()) return; lobi.ayar[k] = f(b.dataset.v); Ses.tik(); lobiDegisti(); }; }));
-  // Patronun adı (oda sahibi yazar; e-postası ad@cowealthy.com olur)
+  // Şirketin ve patronun adı (oda sahibi yazar): e-postalar ad@sirketadi.com olur
+  function epostaYaz() {
+    const alan = alanAdi(lobi.ayar), ben = adSlug($('adim').value || 'ben');
+    $('sirketEposta').textContent = `Senin adresin: ${ben}${alan}`;
+    $('patronEposta').textContent = adSlug(patronAdi()) + alan;
+  }
   let patronAdZaman = null;
-  $('patronAdGir').addEventListener('input', () => {
+  [['patronAdGir', 'patronAd', 16], ['sirketAdGir', 'sirketAd', 24]].forEach(([el, k, uz]) => $(el).addEventListener('input', () => {
     if (!yonetici()) return;
-    lobi.ayar.patronAd = $('patronAdGir').value.replace(/[<>]/g, '').slice(0, 16);
-    $('patronEposta').textContent = adSlug(patronAdi()) + ALAN;
+    lobi.ayar[k] = $(el).value.replace(/[<>]/g, '').slice(0, uz);
+    epostaYaz();
     clearTimeout(patronAdZaman); patronAdZaman = setTimeout(lobiDegisti, 400);
-  });
+  }));
   $('kodKopyalaBtn').onclick = () => { navigator.clipboard?.writeText(Ag.kod).then(() => { $('lobiDurum').textContent = 'Kod kopyalandı.'; }).catch(() => {}); };
   $('lobiCikBtn').onclick = () => { if (mod === 'yerel' || confirm(mod === 'ev' ? 'Odayı kapatıp çıkılsın mı? Herkesin bağlantısı kopar.' : 'Odadan tamamen çıkılsın mı? Geri dönmek için kodu yeniden girmen gerekir.')) menuyeDon(''); };
   $('lobiMikBtn').onclick = mikDegistir;
@@ -407,7 +415,8 @@ const Oyun = (() => {
     // satışçıların masasında cep telefonu
     O.telefonlar = new Map();
     m.oyuncular.forEach(p => { if (p.rol === 'satis') { const t = Sahne.telefonEkle(p.koltuk); if (t) O.telefonlar.set(p.no, { t, durum: 'bekliyor', zilT: 0, k: OF.KOLTUKLAR[p.koltuk] }); } });
-    O.eposta = epostalar(m.oyuncular); O.patronEposta = adSlug(O.patronAd) + ALAN;
+    O.sirketAd = sirketAdi(m.ayar); O.alan = alanAdi(m.ayar);
+    O.eposta = epostalar(m.oyuncular, O.alan, O.patronAd); O.patronEposta = adSlug(O.patronAd) + O.alan;
     if (benNo >= 0) {
       const p = m.oyuncular[benNo], k = OF.KOLTUKLAR[p.koltuk];
       O.ben = { x: k.x, z: k.z, yaw: k.yaw, oturuyor: true, koltuk: k, arka: false, sinsi: false, hareket: false };
@@ -421,6 +430,8 @@ const Oyun = (() => {
         // e-posta: alıcı listesi (ben hariç herkes + patron), gönderme, oyun saati
         mailKisileri: () => O ? [{ no: 'patron', ad: O.patronAd, eposta: O.patronEposta, patron: true }, ...O.oyuncular.filter(p => p.no !== O.benNo && !O.cikti.has(p.no)).map(p => ({ no: p.no, ad: p.ad, eposta: O.eposta[p.no] }))] : [],
         benimEposta: () => O?.eposta?.[O.benNo] || '',
+        alan: () => O?.alan || '@sirket.com',
+        sirketAd: () => O?.sirketAd || 'Şirket',
         patron: () => ({ ad: O?.patronAd || 'Patron', eposta: O?.patronEposta || '' }),
         mailGonder: (kime, konu, metin) => eve({ tip: 'mail', kime, konu, metin }),
         yazdir: (belge, odul) => eve({ tip: 'yazdir', belge, odul }),
@@ -592,7 +603,7 @@ const Oyun = (() => {
         break;
       }
       case 'mailGeldi': {
-        const kimden = m.kimden === 'patron' ? { ad: O.patronAd, eposta: O.patronEposta } : m.kimden === 'baski' ? { ad: '3D Yazıcı', eposta: '3dyazici' + ALAN } : { ad: ad(m.kimden), eposta: O.eposta[m.kimden] };
+        const kimden = m.kimden === 'patron' ? { ad: O.patronAd, eposta: O.patronEposta } : m.kimden === 'baski' ? { ad: '3D Yazıcı', eposta: '3dyazici' + O.alan } : { ad: ad(m.kimden), eposta: O.eposta[m.kimden] };
         PC.mailAl({ kimden: kimden.ad, eposta: kimden.eposta, konu: m.konu, metin: m.metin, dk: m.dk });
         Ses.bildirim();
         if (!O.ben?.oturuyor) akis(`📧 Yeni e-posta: ${kimden.ad} — "${m.konu}"`, 'sari');

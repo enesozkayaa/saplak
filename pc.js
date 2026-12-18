@@ -46,7 +46,7 @@ const PC = (() => {
     aktif = null; para = 0;
     paraGoster(0);
     mailler = []; toplanti = { durum: 'yok' }; acil = null; mailSonKontrol = 0;
-    mailEkle({ kimden: 'İnsan Kaynakları', eposta: 'ik@cowealthy.com', konu: 'Hoş geldin! 👋', metin: 'Mesai 08:00\'de başlar, 17:00\'de biter. 12:00-13:00 öğle arası (Metin Usta Kebap geliyor 🥙).\nİş listesindeki görevleri yap, Claude\'u kullan, patronu kızdırma.\nVe lütfen ofiste şaplak atmayın. 🙏' }, true);
+    mailEkle({ kimden: 'İnsan Kaynakları', eposta: 'ik' + (cb.alan?.() || '@sirket.com'), konu: `${cb.sirketAd?.() || 'Şirket'} ailesine hoş geldin! 👋`, metin: 'Mesai 08:00\'de başlar, 17:00\'de biter. 12:00-13:00 öğle arası (Metin Usta Kebap geliyor 🥙).\nİş listesindeki görevleri yap, Claude\'u kullan, patronu kızdırma.\nVe lütfen ofiste şaplak atmayın. 🙏' }, true);
     islerAc();
   }
 
@@ -543,7 +543,7 @@ const PC = (() => {
       'yeni şifre kuralları duyurusu': `Hazır! 🔐 **Yeni Şifre Kuralları**\n\n1. En az 12 karakter olmalı.\n2. Büyük harf, küçük harf, sayı ve sembol içermeli.\n3. "123456" ve "patron123" artık **yasak**.\n4. Şifreler 90 günde bir değişecek.\n5. Şifreni ekranın kenarına yapıştırma. Evet, sana diyorum. 🙂`,
       'devre test raporu': `Hazırladım! ⚡ **Devre Test Raporu**\n\n• Besleme gerilimi: 5,02 V ✅\n• Akım tüketimi: 120 mA (sınırın altında)\n• Osiloskop: 1 kHz kare dalga temiz, gürültü yok\n• Sorun: R7 direnci biraz ısınıyor, 1/2 W'lık ile değiştirilmeli\n\n**Sonuç:** Kart seri üretime uygun. 👍`,
       'ürün kullanım kılavuzu': `Tabii! 📘 **Kullanım Kılavuzu**\n\n**1. Kurulum:** Cihazı düz bir yüzeye koyun, adaptörü takın.\n**2. Açma:** Güç düğmesine 2 saniye basılı tutun. Yeşil ışık yanar.\n**3. Uyarı:** Cihazı suya sokmayın. Patrona da vermeyin. 🙂\n**4. Sorun giderme:** Çalışmazsa kapatıp açın.\n\nGaranti süresi: 2 yıl.`,
-      'iş ilanı metni': `Hazır! 📢 **İş İlanı: Satış Temsilcisi**\n\n**Aranan nitelikler:**\n• En az 3 yıl satış deneyimi\n• Hayvancılık sektörünü bilen\n• B sınıfı ehliyet\n\n**Sunduklarımız:** Prim sistemi, öğle yemeği (Metin Usta Kebap 🥙), eğitim imkânları.\n\nBaşvurular için: ik@cowealthy.com`,
+      'iş ilanı metni': `Hazır! 📢 **İş İlanı: Satış Temsilcisi**\n\n**Aranan nitelikler:**\n• En az 3 yıl satış deneyimi\n• Hayvancılık sektörünü bilen\n• B sınıfı ehliyet\n\n**Sunduklarımız:** Prim sistemi, öğle yemeği (Metin Usta Kebap 🥙), eğitim imkânları.\n\nBaşvurular için: ik${cb.alan?.() || "@sirket.com"}`,
       'yeni çalışan karşılama e-postası': `Tabii! 👋\n\n**Konu:** Aramıza hoş geldin!\n\nMerhaba,\nYarın 08:00'de seni kapıda karşılayacağız. Giriş kartın, bilgisayarın ve e-posta hesabın hazır.\nİlk gün ofisi gezip ekiple tanışacaksın, öğlen de birlikte yemek yiyeceğiz.\n\nSorun olursa İK her zaman yanında. 🙂`,
       'izin politikası duyurusu': `Hazırladım! 🏖️ **Yıllık İzin Politikası**\n\n1. İzin talepleri en az 1 hafta önceden İK'ya bildirilir.\n2. Aynı ekipten aynı anda en fazla 2 kişi izne çıkabilir.\n3. Kullanılmayan izinler bir sonraki yıla devredilir.\n4. Mesai saatinde şaplak atmak izin sayılmaz. 😄`,
       'sütölçer teklif e-postası':`Tabii! 📨\n\n**Konu:** Sütölçer Teklifi\n\nSayın Yetkili,\nGörüşmemizin ardından sağım ünitelerinize uygun sütölçer teklifimizi ekte sunuyoruz.\n• Her ineğin süt miktarını sağım anında ölçer 🥛\n• Verileri telefondan takip edebilirsiniz\n• Kurulum ve 2 yıl garanti dahildir\n\nTeklifimiz 15 gün geçerlidir. Sorularınız için her zaman buradayım.\nSaygılarımla 💼`,
