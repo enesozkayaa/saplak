@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>Şaplak</title>
+  <meta name="description" content="Şaplak: ofiste bilgisayarda çalışıp para kazan, patrona yakalanmadan iş arkadaşlarına çaktırmadan şaplak at! 3-6 kişi online.">
+  <meta name="theme-color" content="#1e3a5a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  
+  <link rel="icon" href="../ikonlar/ikon-192.png">
+  <link rel="apple-touch-icon" href="../ikonlar/ikon-192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Lilita+One&family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <canvas id="sahne"></canvas>
+
+  <!-- Giriş -->
+  <section id="giris" class="ekran">
+    <div class="kart">
+      <div class="logo" aria-label="Şaplak"><span class="el">🖐️</span><span class="yazi">ŞAPLAK!</span></div>
+      <div class="logoAlt">Çalış, para kazan… ama arkanı kolla!</div>
+      <p class="alt">Ofiste masandaki bilgisayarda işini yap, para kazan. Fırsat bulunca kalk, bir arkadaşının arkasından usulca yaklaş ve <b>ŞAAAP!</b> Ama <b>patron</b> arkasını dönüp bakmasın! Şaplağı yiyen, kimin vurduğunu tahmin eder.</p>
+      <label for="adim">Adın</label>
+      <input id="adim" maxlength="14" placeholder="Adın" autocomplete="off">
+      <button id="odaKurBtn" class="ana">🏢 Online oda aç</button>
+      <div class="satir">
+        <input id="odaKoduGir" maxlength="5" placeholder="ODA KODU" autocomplete="off" autocapitalize="characters">
+        <button id="katilBtn" class="ikinci">Katıl</button>
+      </div>
+      <p id="girisDurum" class="durum"></p>
+      <details class="nasil">
+        <summary>📖 Nasıl oynanır?</summary>
+        <ul>
+          <li>3 ile 6 kişi, sadece online. Bekleme odasında <b>karakterini</b>, masadaki <b>koltuğunu</b> ve <b>mesleğini</b> seçersin: ⚙️ Makine, 🔌 Elektronik ya da 🖥️ Bilgisayar Mühendisi, 🔧 Mekanik, 💻 IT, 💼 İş Geliştirme / Satış (fan, sütölçer, küpe teklifleri, müşteri e-postaları, toplantılar) 🧾 Muhasebe (fatura, KDV, bordro, ödemeler) ya da 🧑‍💼 İnsan Kaynakları (CV, izin, mülakat, yazıcıdan çıktı alma). Her mesleğin 20 farklı görevi var; iş listesinde aynı anda 8 iş durur, bitirdikçe yenisi gelir. Biten iş <b>o gün bir daha gelmez</b>; hepsini bitirirsen sadece sonradan gelen işler (e-posta görevi, yazıcı çıktısı, acil iş, toplantı, 3D baskı, telefon) kalır, gerisi… şaplak! Bir de şaplak yiyince çıkacak <b>"AH!" sesini</b> kendi sesinle kaydedersin, herkes onu duyar.</li>
+          <li>💻 <b>Çalış:</b> Koltuğundayken bilgisayar açıktır; fareyle (telefonda parmağınla) iş listesindeki görevleri yap, para kazan. <b>Claude</b>'a iş yazdırırsan o yazarken biraz boşta kalırsın.</li>
+          <li>🧩 <b>Bulmacalı el işleri:</b> Bazı görevler (çoğu el işi: hortum ve kablo bağlama, dişli kutusu monte etme, sigorta panosu, kasa şifresi…) kendine özel bir bulmacadır: <b>parçaları döndürüp hattı bağla</b>, <b>kaydırarak 1-8 sırala</b>, <b>panelin hepsini yak</b> ya da <b>şifreyi 🟢⬆️⬇️ ipuçlarıyla bul</b>. Daha çok para verir.</li>
+          <li>💥 <b>Şaplak yiyince</b> elindeki görev yarıda kalır, baştan başlaman gerekir.</li>
+          <li>👀 <b>Patron başında dikilir:</b> Arada bir, görev yapan birinin arkasına gelip görevi bitirene kadar izler. Bitirirsen <b>aferin + 40 ₺ prim</b>. Görevi kapatır ya da kalkarsan <b>uyarı</b> yersin. O sırada patron o tarafa baktığı için yakınında şaplak atmak tehlikeli!</li>
+          <li>🖐️ <b>Şaplak:</b> <b>Boşluk</b> ile kalk, <b>W A S D</b> ile yürü, birinin arkasına geç ve <b>E</b> (ya da sol tık). Normal yürürken ayak sesin duyulur; <b>Ctrl</b> / <b>C</b> basılı tutarsan sessizce sinsi sinsi yürürsün. Koltuğuna dönünce <b>E</b> ile otur.</li>
+          <li>🕵️ <b>Kim vurdu?</b> Şaplağı yiyen, vuranı tahmin eder. Doğru bilirse vuran ceza öder; yanlış bilirse vuran çaktırmadığı için ekstra para alır.</li>
+          <li>👔 <b>Patron</b> sırtı dönük oturur, ama arada <b>sandalyesi gıcırdar</b> ve dönüp bakar, bazen masaların arasında dolaşır. Bakarken ya da yürürken önünde, yerde <b>kırmızı bir alan</b> görünür: orası patronun <b>gördüğü yer</b>. O alanın içindeyken ayakta durma, şaplak atma; alanın dışı (patronun arkası ve yanları) güvenlidir. Seni ayakta, boş otururken ya da şaplak atarken görürse şüphelenir, yanına gelir. 2 uyarıda seni odasına çağırıp azarlar ve maaşından keser! <b>⚠️ Dikkat: saat 16:30'dan sonra tek bir uyarı bile alırsan işten kovulursun:</b> herkesin ekranında "X, patron tarafından işten kovuldu" yazar, paran sıfırlanır ve gün sonuna kadar para kazanamazsın.</li>
+          <li>👀 Otururken <b>Q</b> ile en fazla 2,5 saniye arkana bakarsın; sonra 8 saniye tekrar bakamazsın (o sırada çalışmıyorsun da!). Oturduktan sonra 10 saniye kalkamazsın.</li>
+          <li>🕗 Mesai <b>08:00–17:00</b>; duvardaki saat oyun saatini gösterir. <b>12:00–13:00 öğle arası:</b> Metin Usta Kebap kuryesi yemeği getirir, patron da yemekte olur, iş yapılmaz, gezmek serbest… şaplak için en güzel saat! 🥙</li>
+          <li>📹 <b>Online toplantı:</b> Patron her gün bir e-posta atar; toplantı saati her oyunda değişir (öğle arası hariç, sabahtan akşama kadar herhangi bir saat), o yüzden e-postaya bak (bilgisayarda <b>📧 Posta</b>). Toplantı saati gelince e-postadaki <b>"Toplantıya katıl"</b> düğmesine bas ve toplantı bitene kadar masandan kalkma: <b>+150 ₺</b> prim. Katılmayan ya da toplantıdan kalkıp kaçan <b>−200 ₺</b> kesinti yer. Toplantı sırasında patron masasında toplantıyı yönetir…</li>
+          <li>📧 <b>E-posta:</b> Herkesin adresi <b>adın@şirketadı.com</b> olur: oda sahibi bekleme odasında <b>şirketin adını</b> ve <b>patronun adını</b> yazar (ör. şirket "Özkaynak", patron "Mehmet" → <b>mehmet@ozkaynak.com</b>, Ali → <b>ali@ozkaynak.com</b>). Posta'da <b>✉️ Yeni e-posta</b> ile alıcıyı listeden seç, konu ve mesajı yaz, gönder. Patrona yazarsan cevap verir. İş listesinde <b>e-posta görevleri</b> de çıkar: "Ali için 'Haftalık rapor' e-postası, en geç 11:30" gibi. Doğru kişiyi seçip konuya o ifadeyi yazarsan para alırsın.</li>
+          <li>🌐 <b>Chrome:</b> Bilgisayardaki Chrome'un adres çubuğuna <b>cowealthy.net</b> yazınca şirket paneli açılır; başka adresler açılmaz. Bilgisayar Mühendislerinin görevi: panelde <b>Server Status</b> kutusundaki kapalı (🔴 Down) sunucuları işaretleyip bildirmek.</li>
+          <li>📱 <b>Satışçının telefonu:</b> İş Geliştirme / Satış seçenlerin masasında cep telefonu var, ara sıra çalar (herkes duyar). Koltuğundayken <b>📞 Aç</b>, müşterinin sorusuna iyi cevap verirsen <b>+100-150 ₺</b>, kötü cevapta +20 ₺. İstersen <b>❌ Reddet</b>; açmazsan cevapsız arama olur.</li>
+          <li>🖨️ <b>Yazıcı (İnsan Kaynakları):</b> İş listesindeki "çıktı al" görevleri için önce kalkıp yazıcıya git ve <b>E</b> ile <b>kağıt koy</b>, sonra masandan <b>Yazdır</b>'a bas, yazıcı çalışınca tekrar gidip <b>E</b> ile <b>çıktını al</b>. Yazıcı herkesin ortak yazıcısı; kağıt bitince yeşil ışık kırmızıya döner.</li>
+          <li>🍽️ <b>Multinet (Muhasebe):</b> İş listesindeki "Multinet'lere yemek parası yatır" görevinde çalışanları seç (<b>herkesi</b>!) ve kişi başı <b>9.500 ₺</b> yaz, <b>Yatır</b>'a bas. Doğru yatırırsan iyi para kazanırsın, eksik kişi ya da yanlış tutar olursa az alırsın. Seçilen herkese "Multinet'leriniz yattı, afiyet olsun!" maili gider.</li>
+          <li>🧊 <b>3D yazıcı (Makine Mühendisi + Mekanik):</b> Makine Mühendisi kalkıp kuzey duvarındaki 3D yazıcıya gider, <b>E</b> ile parçayı koyar. Baskı <b>1 saat</b> sürer; bitince ikisinin bilgisayarına "parça çıktı" e-postası gelir. Parçayı <b>Mekanik</b> gidip <b>E</b> ile çıkarır, ikisi de para kazanır. Mekanik yoksa makine mühendisi kendisi alır; makine mühendisi yoksa mekanik hem koyar hem alır.</li>
+          <li>☕ <b>Patron dışarı çıkıyor:</b> Günde iki kez "Kahve alıp geliyorum" ya da telefon bahanesiyle odadan çıkar. Ne zaman döneceği belli değil: <b>kapı gıcırdayınca</b> hemen masana koş!</li>
+          <li>🚨 <b>Acil iş:</b> Patron arada birine süreli özel iş verir. İş listesinin en üstünde kırmızı yanar: süresi içinde (5 dakikalık oyunda 50 sn, 3 dakikalıkta 30 sn) bitirirsen <b>+300 ₺</b>, bitiremezsen <b>−150 ₺</b>.</li>
+          <li>☕ <b>Kahve makinesi</b> (mutfakta): önünde <b>E</b>'ye bas, 45 saniye boyunca görevler <b>%50 fazla</b> para verir. Ama oraya gidip gelmek riskli!</li>
+          <li>🏆 Günü kazananın resmi patronun duvarındaki <b>Ayın Elemanı</b> çerçevesine asılır. Oyunlar boyunca biriken paran seni <b>terfi</b> ettirir: Stajyer → Uzman Yardımcısı → Uzman → Kıdemli Uzman → Şef → Müdür → Genel Müdür.</li>
+          <li>👔 Bekleme odasında karakterini giydirebilirsin: üst, pantolon, ayakkabı ve aksesuar (kravat, papyon, yaka kartı, kulaklık, kol saati). 💡 düğmesiyle ışığı az / orta / çok yapabilirsin (sadece görüntü).</li>
+          <li>💰 Görevler +50…+150 ₺ · Şaplak +100 ₺ · Bilinirsen −150 ₺ · Çaktırmazsan +50 ₺ · Patron şaplakta yakalarsa −150 ₺ · Azar −200 ₺. Kimin ne kadar kazandığı gün sonunda belli olur!</li>
+        </ul>
+      </details>
+    </div>
+  </section>
+
+  <!-- Bekleme odası -->
+  <section id="lobi" class="ekran gizli">
+    <div class="kart genis">
+      <h2 id="lobiBaslik">Bekleme odası</h2>
+      <div id="odaBilgi" class="kodKutu">Oda kodu: <b id="lobiKod">-----</b> <button id="kodKopyalaBtn" class="kucuk">Kopyala</button></div>
+      <ul id="lobiListe"></ul>
+      <div class="secimBaslik">🧍 Karakterini seç</div>
+      <div id="karakterSec" class="karakterSec"></div>
+      <div class="secimBaslik">👔 Karakterini giydir</div>
+      <div class="giyin">
+        <img id="giyOnizleme" alt="">
+        <div class="giySatirlar">
+          <div class="giySatir"><span>Üst</span><div id="giyUst" class="renkler"></div></div>
+          <div class="giySatir"><span>Pantolon</span><div id="giyAlt" class="renkler"></div></div>
+          <div class="giySatir"><span>Ayakkabı</span><div id="giyAyk" class="secenekler"></div></div>
+          <div class="giySatir"><span>Aksesuar</span><div id="giyAks" class="secenekler"></div></div>
+        </div>
+      </div>
+      <div class="ikiSutun">
+        <div>
+          <div class="secimBaslik">🪑 Koltuğunu seç</div>
+          <div id="koltukSec" class="koltukSec"></div>
+        </div>
+        <div>
+          <div class="secimBaslik">💼 Mesleğin</div>
+          <div id="rolSec" class="gorselSec dikey"></div>
+        </div>
+      </div>
+      <div class="secimBaslik">🗣️ Şaplak yiyince çıkacak "AH!" sesin <small>(kendi sesin, herkes duyar)</small></div>
+      <div class="ahSatir">
+        <button id="ahKaydetBtn">🔴 Kaydet</button>
+        <button id="ahDinleBtn">▶️ Dinle</button>
+        <span id="ahDurum">Henüz kayıt yok</span>
+      </div>
+      <div class="gorselSec" id="secSure">
+        <button data-v="180"><span class="buyukEm">⏱️</span><small>3 dk</small></button>
+        <button data-v="300"><span class="buyukEm">🕘</span><small>5 dk</small></button>
+        <button data-v="480"><span class="buyukEm">🕰️</span><small>8 dk</small></button>
+      </div>
+      <div class="secimBaslik">👔 Patron nasıl biri?</div>
+      <div class="gorselSec" id="secHuy">
+        <button data-v="sakin"><span class="buyukEm">😌</span><small>Sakin</small></button>
+        <button data-v="normal"><span class="buyukEm">🤨</span><small>Normal</small></button>
+        <button data-v="sinirli"><span class="buyukEm">😡</span><small>Sinirli</small></button>
+      </div>
+      <div class="satir patronAdSatir"><label for="sirketAdGir">🏢 Şirketin adı</label><input id="sirketAdGir" maxlength="24" placeholder="ör. Özkaynak" autocomplete="off"><small id="sirketEposta"></small></div>
+      <div class="satir patronAdSatir"><label for="patronAdGir">👔 Patronun adı</label><input id="patronAdGir" maxlength="16" placeholder="Patron" autocomplete="off"><small id="patronEposta"></small></div>
+      <div class="satir" id="lobiSatir">
+        <button id="lobiMikBtn">🎤 Mikrofon kapalı</button>
+        <button id="lobiCikBtn">🚪 Odadan çık</button>
+      </div>
+      <button id="baslaBtn" class="ana">🏢 Mesaiyi başlat</button>
+      <p id="lobiDurum" class="durum"></p>
+      <p id="surumYazi" class="surum"></p>
+    <p class="surum"><a href="../" style="color:inherit">✨ Yeni gerçekçi görünüme dön</a></p>
+    </div>
+  </section>
+
+  <!-- Oyun ekranı -->
+  <div id="hud" class="gizli">
+    <div id="ustSol">
+      <ol id="oyuncuTablo"></ol>
+      <div id="benimKutu"><div id="benimPara">0 ₺</div><div class="suphe"><span>🤨</span><div class="supheBar"><div id="supheDolu"></div></div></div><div id="benimUyari"></div><div id="kahveYazi"></div></div>
+    </div>
+    <div id="ustOrta"><div id="saatYazi">09:00</div><div id="kalanYazi"></div></div>
+    <div id="ustSag">
+      <button id="tamEkranBtn" title="Tam ekran">⛶</button>
+      <button id="mikBtn" title="Mikrofon (M)">🎤</button>
+      <button id="sesBtn" title="Oyun sesi">🔊</button>
+      <button id="isikBtn" title="Işık: az / orta / çok">💡</button>
+      <button id="cikBtn" title="Bekleme odasına dön">🚪</button>
+    </div>
+    <div id="akis"></div>
+    <div id="buyukYazi"></div>
+    <div id="kirmiziFlas"></div>
+    <div id="ipucu"></div>
+    <div id="eylemYazi" class="gizli"></div>
+    <div id="telefonPanel" class="gizli"></div>
+    <!-- Bilgisayar -->
+    <div id="pc" class="gizli">
+      <div class="pcUst"><button id="kalkBtn">🚶 Kalk <kbd>Boşluk</kbd></button><button id="arkaBtn">👀 Arkana bak <kbd>Q</kbd></button></div>
+      <div class="monitor"><div id="pcEkran"></div></div>
+    </div>
+    <!-- Kim vurdu? -->
+    <div id="tahminPanel" class="gizli">
+      <div class="tBaslik">🖐️ ŞAPLAK YEDİN! <b>Kim vurdu?</b></div>
+      <div id="tahminSecenek"></div>
+      <div class="tSure"><div id="tahminSureDolu"></div></div>
+    </div>
+    <!-- Telefon kontrolleri -->
+    <div id="joystick" class="dokunmatik kontrol"><div id="joyTop"></div></div>
+    <div id="sagTuslar" class="dokunmatik kontrol">
+      <button id="sinsiBtn" title="Sessiz yürü">🤫</button>
+      <button id="eylemBtn">🖐️</button>
+    </div>
+  </div>
+
+  <!-- Gün sonu -->
+  <section id="sonuc" class="ekran saydam gizli">
+    <div class="kart genis">
+      <div id="sonucBaslik" class="baslik kucukBaslik">MESAİ BİTTİ!</div>
+      <div id="oduller" class="oduller"></div>
+      <table id="sonucTablo"></table>
+      <div class="satir">
+        <button id="lobiyeBtn">↩ Bekleme odası</button>
+        <button id="tekrarBtn" class="ana">🔁 Tekrar oyna</button>
+      </div>
+      <p id="sonucBekle" class="durum">Oda sahibi yeni mesaiyi başlatacak…</p>
+    </div>
+  </section>
+
+  <script src="https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script src="ofis.js"></script>
+  <script src="karakter.js"></script>
+  <script src="sahne.js"></script>
+  <script src="motor.js"></script>
+  <script src="ag.js"></script>
+  <script src="ses.js"></script>
+  <script src="gorevler.js"></script>
+  <script src="pc.js"></script>
+  <script src="oyun.js"></script>
+  <script>
+    // iPhone sayfayı kendi kendine büyütmesin (iki parmak / çift dokunma)
+    ['gesturestart', 'gesturechange', 'gestureend'].forEach(t => document.addEventListener(t, e => e.preventDefault(), { passive: false }));
+    document.addEventListener('touchmove', e => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
+    document.addEventListener('dblclick', e => e.preventDefault());
+    (function () {
+      const m = document.querySelector('meta[name=viewport]');
+      const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      if (!m || !ios) return;
+      const asil = m.getAttribute('content');
+      function sifirla() {
+        m.setAttribute('content', 'width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover');
+        setTimeout(() => m.setAttribute('content', asil), 400);
+      }
+      document.addEventListener('focusout', e => { if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) setTimeout(sifirla, 50); });
+      window.addEventListener('orientationchange', () => setTimeout(sifirla, 300));
+      if (window.visualViewport) visualViewport.addEventListener('resize', () => {
+        const odak = document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
+        if (!odak && visualViewport.scale > 1.01) sifirla();
+      });
+    })();
+    /* eski görünüm: çevrimdışı kayıt yok (asıl oyunun kaydına karışmasın) */
+  </script>
+</body>
+</html>

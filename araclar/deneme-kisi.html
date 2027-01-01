@@ -1,0 +1,14 @@
+<!doctype html><html lang="tr"><meta charset="utf-8"><title>Kişi denemesi</title>
+<style>html,body{margin:0;height:100%;background:#889}canvas{width:100vw;height:100vh;display:block}</style><canvas id="k"></canvas>
+<script src="https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.min.js"></script>
+<script>for (const f of ['gorsel', 'doku', 'sekil', 'insan-veri', 'model', 'hareket', 'karakter']) document.write(`<script src="../${f}.js?${Date.now()}"><\/script>`);</script>
+<script>
+// Yalnız geliştirirken: kişileri ve duruşları yan yana gösterir.  window.D ile oynanır.
+(async () => {
+  Gorsel.kur(document.getElementById('k')); const s = new THREE.Scene(); s.background = new THREE.Color(0.30, 0.33, 0.37); const c = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 0.05, 60);
+  const is = Gorsel.isikKur(s, { lamba: [0, 3.1, 1.2] }); is.lamba.intensity = 42; is.lamba.color.set(0xfff2e2); is.gunes.intensity = 2.0; Gorsel.gunesYon(new THREE.Vector3(0.5, 0.6, 0.8)); Gorsel.ORTAK.zSet.value[0].setRGB(0.9, 1.0, 1.15); Gorsel.ORTAK.zSet.value[2].setRGB(1, 0.95, 0.88); Gorsel.ayar.toz = 0; Doku.gurultuKur();
+  const y = new THREE.Mesh(new THREE.PlaneGeometry(30, 30).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x8a8f96, roughness: 0.9 })); y.receiveShadow = true; s.add(y);
+  await Karakter.hazirla(); const D = window.D = { s, c, L: [], durum: 'dur', hiz: 0, don: 0, dt: 0.016, kur(tip, giy) { D.L.forEach(g => Karakter.sil(g)); D.L = tip.map((t, i) => { const g = Karakter.yap(t, giy?.[i]); g.position.x = (i - (tip.length - 1) / 2) * 0.85; s.add(g); return g; }); }, bak(x, yy, z, hx, hy, hz, f = 30) { c.fov = f; c.aspect = innerWidth / innerHeight; c.position.set(x, yy, z); c.lookAt(hx, hy, hz); c.updateProjectionMatrix(); Gorsel.kesme(); }, kare(n = 1, dt = 0.016) { for (let i = 0; i < n; i++) { D.L.forEach((g, q) => { g.rotation.y = D.don; if (D.hiz) g.position.z += D.hiz * dt; Karakter.guncelle(g, Array.isArray(D.durum) ? D.durum[q] : D.durum, dt, D.hiz, 2); }); } for (let i = 0; i < 14; i++) Gorsel.ciz(s, c, 0.001); } };
+  D.kur([0, 1, 2, 3, 4, 5, 'patron', 'kurye']); D.bak(0, 1.25, 9, 0, 0.92, 0, 27); D.kare(60); document.title = 'hazır';
+})();
+</script></html>

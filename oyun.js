@@ -5,7 +5,7 @@
 // =============================================================
 
 const Oyun = (() => {
-  const SURUM = 28;   // sw.js ONBELLEK numarasıyla aynı tut
+  const SURUM = 29;   // sw.js ONBELLEK numarasıyla aynı tut
   const $ = id => document.getElementById(id);
   const OF = Ofis, K = Karakter;
   const dokun = matchMedia('(pointer: coarse)').matches;
@@ -28,11 +28,12 @@ const Oyun = (() => {
     return sonuc;
   }
   const YEREL_TEST = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /test/.test(location.search);
-  const ANIM = ['otur', 'oturBos', 'dur', 'yuru', 'arka', 'azar', 'yuru'];
+  const ANIM = ['otur', 'oturBos', 'dur', 'yuru', 'arka', 'azar', 'sinsi'];
   const HIZ = 2.7, SINSI_HIZ = 1.25;
   const ARKA_SURE = 2.5, ARKA_BEKLE = 8, KALK_BEKLE = 10;   // arkaya bakış süresi / tekrar bakma beklemesi / oturduktan sonra kalkma beklemesi (sn)
 
   Sahne.kur($('sahne'));
+  { const g = $('grafik'); try { g.value = localStorage.getItem('saplak.grafik') || 'oto'; } catch (e) { } if (!g.value) g.value = 'oto'; g.onchange = () => Gorsel.kaliteAyarla(g.value); }
   let mod = null;   // 'ev' | 'misafir' | 'yerel'(sadece test)
   let lobi = { ayar: { sure: 300, huy: 'normal' }, secim: {}, kariyer: {}, ayinElemani: null };
   // Kariyer (terfi): oyunlar boyunca biriken para → ünvan. Oda sahibinin tarayıcısında saklanır (oyuncu adına göre).
@@ -47,7 +48,8 @@ const Oyun = (() => {
   function cerceveCiz() {
     const A = lobi.ayinElemani; if (!A) return;
     const k = JSON.stringify(A); if (k === cerceveAnahtar) return; cerceveAnahtar = k;
-    Sahne.ayinElemani(giyResmi(A.kar, A.giy), A.ad, A.unvan);
+    if (!hazirMi) { cerceveAnahtar = null; return; }
+    Sahne.ayinElemani(giyResmi(A.kar, A.giy, true), A.ad, A.unvan);
   }
   try { const k = JSON.parse(localStorage.getItem('sp.ayar') || 'null'); if (k) lobi.ayar = { ...lobi.ayar, ...k }; } catch (e) { }
   let benimSecim = {};
@@ -58,46 +60,20 @@ const Oyun = (() => {
 
   // ---------- Karakter resimleri (bekleme odası için bir kez çizilir) ----------
   const resimler = [];
-  // Kamerayı karaktere göre ayarla: boyu ne olursa olsun baştan ayağa, kenarlarda küçük bir boşlukla sığar
-  function karakteriCercevele(g, cam) {
-    g.updateMatrixWorld(true);
-    const kutu = new THREE.Box3().setFromObject(g), boyut = new THREE.Vector3(), merkez = new THREE.Vector3();
-    kutu.getSize(boyut); kutu.getCenter(merkez);
-    const tan = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2));
-    const uzak = Math.max((boyut.y / 2) * 1.1 / tan, (boyut.x / 2) * 1.15 / (tan * cam.aspect));
-    cam.position.set(merkez.x, merkez.y, kutu.max.z + uzak); cam.lookAt(merkez.x, merkez.y, merkez.z);
-  }
-  (function resimCiz() {
+  const yuzler = [];      // yalnız yüz (tahmin düğmeleri)
+  let onizCizici = null, hazirMi = false;
+  // Portre stüdyosu: kişi oyunun kendi modeliyle küçük bir tuvale çizilir. yuz: yalnız baş ve omuzlar
+  function giyResmi(kar, giy, yuz) {
+    if (!hazirMi) return '';
     try {
-      const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
-      r.setSize(160, 200); r.outputColorSpace = THREE.SRGBColorSpace;
-      const sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight(0xffffff, 0x8899aa, 1.4)); const d = new THREE.DirectionalLight(0xffffff, 1.2); d.position.set(2, 3, 4); sc.add(d);
-      const cam = new THREE.PerspectiveCamera(30, 0.8, 0.1, 20);
-      K.TIPLER.forEach((t, i) => {
-        const g = K.yap(i); g.rotation.y = 0.35; sc.add(g);
-        karakteriCercevele(g, cam);
-        r.render(sc, cam); resimler[i] = r.domElement.toDataURL(); sc.remove(g);
-      });
-      r.dispose();
-    } catch (e) { }
-  })();
-  const resim = i => resimler[i] ? `<img src="${resimler[i]}" alt="">` : `<span class="buyukEm">${K.TIPLER[i].em}</span>`;
-  // Giydirme önizlemesi: seçilen kıyafetle karakterin resmi (küçük ayrı çizici, bir kez kurulur)
-  let onizCizici = null;
-  function giyResmi(kar, giy) {
-    try {
-      if (!onizCizici) {
-        const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); r.setSize(160, 200); r.outputColorSpace = THREE.SRGBColorSpace;
-        const sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight(0xffffff, 0x8899aa, 1.4)); const d = new THREE.DirectionalLight(0xffffff, 1.2); d.position.set(2, 3, 4); sc.add(d);
-        onizCizici = { r, sc, cam: new THREE.PerspectiveCamera(30, 0.8, 0.1, 20) };
-      }
-      const { r, sc, cam } = onizCizici;
-      const g = K.yap(kar, giy); g.rotation.y = 0.35; sc.add(g);
-      karakteriCercevele(g, cam);
-      r.render(sc, cam); const url = r.domElement.toDataURL(); sc.remove(g);
-      return url;
-    } catch (e) { return resimler[kar] || ''; }
+      if (!onizCizici) { const sc = new THREE.Scene(); sc.userData.kucuk = true; sc.userData.poz = 1.0; isiklar(sc); onizCizici = { sc, cam: new THREE.PerspectiveCamera(24, 0.8, 0.1, 20), c: Object.assign(document.createElement('canvas'), { width: 320, height: 400 }) }; }
+      const { sc, cam, c } = onizCizici, g = K.yap(kar, giy), b = g.userData.boy; g.rotation.y = yuz ? 0.25 : 0.35; sc.add(g); for (let i = 0; i < 8; i++) K.guncelle(g, 'dur', 0.05, 0, 1);
+      if (yuz) { cam.position.set(0, 1.66 * b, 1.55); cam.lookAt(0, 1.60 * b, 0); } else { cam.position.set(0, 1.0 * b, 4.75 * b); cam.lookAt(0, 0.935 * b, 0); }
+      cam.updateProjectionMatrix(); sc.updateMatrixWorld(true); Gorsel.kucukCiz(sc, cam, c); K.sil(g); return c.toDataURL();
+    } catch (e) { console.warn('portre', e); return resimler[kar] || ''; }
   }
+  function isiklar(sc) { sc.add(new THREE.HemisphereLight(0xe8f0ff, 0x8a7a6a, 2.2)); [[2.2, 2.6, 3.2, 3.6, 0xfff0dc], [-3, 2.2, -1.6, 3.2, 0xbfd8ff]].forEach(([x, y, z, g, r]) => { const d = new THREE.DirectionalLight(r, g); d.position.set(x, y, z); sc.add(d); }); }
+  const resim = (i, yuz) => (yuz ? yuzler : resimler)[i] ? `<img src="${(yuz ? yuzler : resimler)[i]}" alt="">` : `<span class="buyukEm">${K.TIPLER[i].em}</span>`;
   const GIY_VARSAYILAN = { ust: -1, alt: -1, ayk: -1, aks: 0 };
 
   // ---------- Giriş ----------
@@ -392,7 +368,7 @@ const Oyun = (() => {
     if (document.pointerLockElement) document.exitPointerLock?.();
   }
   function oyunKur(m) {
-    oyunTemizle();
+    oyunTemizle(); menuSil();
     const benNo = m.oyuncular.findIndex(p => p.id === benimId());
     O = { oyuncular: m.oyuncular, ayar: m.ayar, benNo, t: m.t, govdeler: new Map(), ben: null, para: 0, suphe: 0, uyari: {}, cikti: new Set(), kovulan: new Set(), azardaki: null, tahmin: null, bitti: false, sonGonder: 0, sonEtkinlik: -99, adimT: 0, saplakBekle: 0, kalkHazir: 0, arkaHazir: 0 };
     m.oyuncular.forEach(p => {
@@ -456,7 +432,7 @@ const Oyun = (() => {
     const P = OF.PATRON, r = 14;   // patronun görüş mesafesine yakın
     // -y yönünde çizilen dilim, x ekseninde -90° döndürülünce +z'ye (patronun önüne) bakar
     const geo = new THREE.CircleGeometry(r, 24, -Math.PI / 2 - P.gorusAci, P.gorusAci * 2);
-    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0xff2a2a, transparent: true, opacity: 0.0, depthWrite: false }));
+    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: new THREE.Color(1.5, 0.05, 0.04), transparent: true, opacity: 0.0, depthWrite: false }));
     m.rotation.x = -Math.PI / 2; m.position.y = 0.02;
     const g = new THREE.Group(); g.add(m); g.userData.m = m; return g;
   }
@@ -668,28 +644,44 @@ const Oyun = (() => {
   // ---------- Şaplak ----------
   function saplakGeldi(m) {
     const v = O.govdeler.get(m.v), h = O.govdeler.get(m.h);
-    if (v) K.saplakAt(v.K);
+    let en = null; if (h) { en = K.ense(h.K); h.vurYon = v && Math.sin(h.s.yaw) * (v.s.z - h.s.z) - Math.cos(h.s.yaw) * (v.s.x - h.s.x) > 0 ? 1 : -1; }
+    if (v) K.saplakAt(v.K, en ? en.y : 1.5, en ? Math.hypot(en.x - v.s.x, en.z - v.s.z) : 1);
     setTimeout(() => {
       if (!O) return;
-      if (h) { K.saplakYe(h.K); Sahne.sapEfekt(h.s.x, 1.7, h.s.z); }
+      if (h) { K.ense(h.K, en); K.saplakYe(h.K, h.vurYon); Sahne.sapEfekt(en.x, en.y, en.z, m.h === O.benNo ? 0 : 1); const ko = OF.KOLTUKLAR[O.oyuncular[m.h].koltuk]; if (h.s.a <= 1 || h.s.a === 4) Sahne.kagitUcur(ko.x, OF.MASA.h, Math.sign(ko.z) * 0.6, 8); }
+      if (m.v === O.benNo) { O.vurusT = 0.55; Sahne.sarsinti(0.10, 0.22); navigator.vibrate?.(40); }
       const benYedim = m.h === O.benNo;
       const kel = K.TIPLER[O.oyuncular[m.h]?.kar]?.sac === 'kel';   // kel kafaya şaplak daha gür çıkar
       Ses.saplak(benYedim || m.v === O.benNo ? 1 : Math.min(1, sesGucu(m.x, m.z) * (kel ? 1.4 : 1)), O.oyuncular[m.h]?.id, kel);
-      if (kel && h) { Sahne.sapEfekt(h.s.x, 1.85, h.s.z); if (!benYedim) Sahne.sarsinti(0.08); }
+      if (kel && h && !benYedim) Sahne.sarsinti(0.10);
       if (benYedim) PC.gorevKes();   // elindeki görev yarıda kalır
-      if (benYedim) { Sahne.sarsinti(0.35); flas(); buyuk('🖐️ ŞAAAP!', m.gordu ? `${ad(m.v)} vurdu… ve patron gördü!` : 'Ensen yandı! Kim vurdu?', 1500); }
+      if (benYedim) { O.yedimT = 1.3; Sahne.sarsinti(0.22, 0.6); navigator.vibrate?.([70, 40, 90]); flas(); buyuk('🖐️ ŞAAAP!', m.gordu ? `${ad(m.v)} vurdu… ve patron gördü!` : 'Ensen yandı! Kim vurdu?', 1500); }
       if (m.gordu) { akis(`🚨 Patron gördü! ${ad(m.v)}, ${ad(m.h)}'a şaplak attı!`, 'kotu'); Ses.hey(); }
       else if (!benYedim && m.v !== O.benNo) akis(`🖐️ ${ad(m.h)} şaplak yedi! Kim vurdu acaba? 🤭`);
       else if (m.v === O.benNo) buyuk('🖐️ ŞAAAP!', 'Hemen masana dön, çaktırma! 🤫', 1400);
-    }, 260);
+    }, 170);
   }
   function tahminAc(sure) {
     O.tahmin = { bitis: performance.now() + sure * 1000, sure };
     const secenek = O.oyuncular.filter(p => p.no !== O.benNo && !O.cikti.has(p.no));
-    $('tahminSecenek').innerHTML = secenek.map(p => `<button data-no="${p.no}" style="--r:${renkHex(p.no)}">${resim(p.kar)}<span>${kacis(p.ad)}</span></button>`).join('');
+    $('tahminSecenek').innerHTML = secenek.map(p => `<button data-no="${p.no}" style="--r:${renkHex(p.no)}">${resim(p.kar, true)}<span>${kacis(p.ad)}</span></button>`).join('');
     $('tahminSecenek').querySelectorAll('[data-no]').forEach(b => { b.onclick = () => { eve({ tip: 'tahmin', no: +b.dataset.no }); $('tahminPanel').classList.add('gizli'); O.tahmin = null; Ses.tik(); }; });
-    $('tahminPanel').classList.remove('gizli');
+    $('tahminPanel').classList.remove('gizli'); tekrarBasla();
     if (document.pointerLockElement) document.exitPointerLock();
+  }
+  // ---------- Ağır çekim tekrar: vuran hep aynı kara gölge, kim olduğu anlaşılmaz ----------
+  let tek = null;
+  function tekrarBasla() {
+    tekrarBitir(); const p = O.oyuncular[O.benNo], sc = new THREE.Scene(); sc.userData.kucuk = true; sc.userData.poz = 0.95; isiklar(sc);
+    const kur = K.yap(p.kar, p.giy), gol = K.yap(2), kara = new THREE.MeshBasicMaterial({ color: 0x06070a }); gol.traverse(o => { if (o.isMesh) { o.material = kara; o.onBeforeRender = o.name === 'kisi-govde' ? o.onBeforeRender : o.onBeforeRender; } });
+    gol.position.set(-0.16, 0, -0.98); const s = Sahne.koltukG[0].clone(); s.position.set(0, 0, 0); s.rotation.set(0, 0, 0); sc.add(kur, gol, s); for (let i = 0; i < 20; i++) { K.guncelle(kur, 'oturBos', 0.05, 0, 1); K.guncelle(gol, 'dur', 0.05, 0, 1); }
+    tek = { sc, kur, gol, kara, cam: new THREE.PerspectiveCamera(34, 1.7, 0.1, 20), c: $('tekrarTuval'), t: 0, b: 0, vur: false, ye: false, bk: 0 };
+  }
+  function tekrarBitir() { if (!tek) return; K.sil(tek.kur); K.sil(tek.gol); tek.kara.dispose(); tek = null; }
+  function tekrarKare(dt) {
+    if (!tek) return; if (!O?.tahmin) { tekrarBitir(); return; } const k = tek; k.bk += dt; if (k.bk < (Gorsel.kalite === 'dusuk' ? 0.09 : 0.045)) return; const g = Math.min(0.1, k.bk); k.bk = 0; k.t += g; const yavas = k.t > 0.35 && k.t < 2.9 ? 0.20 : 1, a = g * yavas; k.b += a;
+    if (!k.vur && k.t > 0.35) { k.vur = true; k.b = 0; const e = K.ense(k.kur); K.saplakAt(k.gol, e.y, Math.hypot(e.x - k.gol.position.x, e.z - k.gol.position.z)); } if (k.vur && !k.ye && k.b >= 0.17) { k.ye = true; K.saplakYe(k.kur, 1, 6); }
+    K.guncelle(k.kur, 'oturBos', a, 0, 1); K.guncelle(k.gol, 'dur', a, 0, 1); const d = 1.95 - 0.10 * k.t; k.cam.position.set(Math.cos(0.15 + k.t * 0.07) * d, 1.42, -0.22 + Math.sin(0.15 + k.t * 0.07) * d * 0.6); k.cam.lookAt(0, 1.24, -0.42); k.sc.updateMatrixWorld(true); Gorsel.kucukCiz(k.sc, k.cam, k.c); if (k.t > 4.2) { k.t = 0; k.vur = k.ye = false; }
   }
   // yakındaki şaplaklanabilir kişi (arkasında olduğun)
   function saplakHedefi() {
@@ -928,8 +920,8 @@ const Oyun = (() => {
       if (oturan) { c.K.position.set(ko.x, 0, ko.z); c.K.rotation.y = ko.yaw; }
       else { c.K.position.set(s.x, 0, s.z); c.K.rotation.y = s.yaw; }
       const hiz = s.a === 6 ? 1.2 : s.a === 3 ? 2.6 : 0;
-      K.guncelle(c.K, ANIM[s.a] || 'dur', dt, hiz);
-      c.et.position.set(c.K.position.x, (c.K.userData.boy || 1) * (oturan ? 1.75 : 2.25), c.K.position.z);
+      const ck = Sahne.camera.position; K.basGizle(c.K, no === O.benNo && !!O.ben?.oturuyor); K.guncelle(c.K, ANIM[s.a] || 'dur', dt, hiz, Math.hypot(ck.x - c.K.position.x, ck.z - c.K.position.z));
+      c.et.position.set(c.K.position.x, (c.K.userData.boy || 1) * (oturan ? 1.62 : 2.08), c.K.position.z);
       // koltuk: kalkınca biraz geride dursun
       const kg = Sahne.koltukG[ko.no];
       if (kg) { const geri = oturan ? 0 : 0.35; kg.position.set(ko.x, 0, ko.z + Math.sign(ko.z) * geri); }
@@ -943,37 +935,36 @@ const Oyun = (() => {
     const oturuyor = ['oturuyor', 'donuyor', 'bakiyor', 'geriDonuyor'].includes(pa.durum);
     pa.K.position.set(pa.s.x, 0, pa.s.z); pa.K.rotation.y = pa.s.yaw;
     const anim = oturuyor ? (pa.durum === 'oturuyor' ? 'otur' : 'oturBos') : pa.durum === 'yuruyor' ? 'yuru' : pa.durum === 'kontrol' || pa.durum === 'izliyor' ? 'bel' : pa.durum === 'azarliyor' ? 'isaret' : 'dur';
-    K.guncelle(pa.K, anim, dt, 1.9);
+    K.guncelle(pa.K, anim, dt, 1.9, Math.hypot(Sahne.camera.position.x - pa.s.x, Sahne.camera.position.z - pa.s.z));
     // koltuk patronla birlikte döner
     const pk = Sahne.patronKoltuk;
     if (oturuyor) { pk.rotation.y = pa.s.yaw; pk.position.set(OF.PATRON.koltuk.x, 0, OF.PATRON.koltuk.z); }
     // bakış alanı
     const gor = GOREN.has(pa.durum), km = pa.koni.userData.m;
     if (gor && !O.koniAnlatildi && O.t > 0) { O.koniAnlatildi = true; akis('🔴 Yerdeki kırmızı alan = patronun GÖRDÜĞÜ yer. O alanda ayakta durma, şaplak atma!', 'sari'); }
-    km.material.opacity += ((gor ? 0.18 : 0) - km.material.opacity) * Math.min(1, dt * 6);
+    km.material.opacity += ((gor ? 0.13 : 0) - km.material.opacity) * Math.min(1, dt * 6);
     pa.koni.position.set(pa.s.x, 0, pa.s.z); pa.koni.rotation.y = pa.s.yaw;
     // kafasının üstünde ❓ / ❗
     const isaret = pa.durum === 'azarliyor' ? '❗' : pa.durum === 'izliyor' ? '👀' : (pa.hedefNo >= 0 && (pa.durum === 'yuruyor' || pa.durum === 'kontrol' || pa.durum === 'kalkiyor')) ? '❓' : null;
     if (isaret !== pa.isaretTur) { Sahne.spriteSil(pa.isaret); pa.isaret = isaret ? Sahne.etiketYap(isaret + (pa.hedefNo >= 0 && isaret === '❓' ? ' ' + ad(pa.hedefNo) : ''), '#ffd84a') : null; pa.isaretTur = isaret; }
-    if (pa.isaret) pa.isaret.position.set(pa.s.x, 2.35 + Math.sin(performance.now() / 150) * 0.05, pa.s.z);
-    if (pa.et) { const otur = ['oturuyor', 'donuyor', 'bakiyor', 'geriDonuyor'].includes(pa.durum); pa.et.position.set(pa.s.x, otur ? 1.95 : 2.4, pa.s.z); pa.et.visible = pa.durum !== 'disarida'; }
-    if (pa.balon) { pa.balonT -= dt; pa.balon.position.set(pa.s.x, 2.75, pa.s.z); if (pa.balonT <= 0) { Sahne.spriteSil(pa.balon); pa.balon = null; } }
+    if (pa.isaret) pa.isaret.position.set(pa.s.x, 2.33 + Math.sin(performance.now() / 150) * 0.05, pa.s.z);
+    if (pa.et) { const otur = ['oturuyor', 'donuyor', 'bakiyor', 'geriDonuyor'].includes(pa.durum); pa.et.position.set(pa.s.x, otur ? 1.68 : 2.10, pa.s.z); pa.et.visible = pa.durum !== 'disarida'; }
+    if (pa.balon) { pa.balonT -= dt; pa.balon.position.set(pa.s.x, 2.62, pa.s.z); if (pa.balonT <= 0) { Sahne.spriteSil(pa.balon); pa.balon = null; } }
   }
-  const camHedef = new THREE.Vector3(), camPoz = new THREE.Vector3();
+  const camHedef = new THREE.Vector3(), camPoz = new THREE.Vector3(), _goz = new THREE.Vector3();
+  // vuruş anında görüntü hedefe doğru sıçrar, sinsi yürürken hafif daralır
+  function fovKare(cam, dt, taban) { let f = taban; if (O.vurusT > 0) { O.vurusT -= dt; const x = 0.55 - Math.max(0, O.vurusT); f -= 15 * Math.exp(-x * 7) * Math.min(1, x * 40); } O.fov = (O.fov || taban) + (f - (O.fov || taban)) * Math.min(1, dt * (O.vurusT > 0 ? 40 : 6)); if (Math.abs(cam.fov - O.fov) > 0.01) { cam.fov = O.fov; cam.updateProjectionMatrix(); } }
   function kameraKare(dt) {
-    const cam = Sahne.camera, b = O.ben;
+    const cam = Sahne.camera, b = O.ben; if (!b?.oturuyor) { O.otKam = false; O.basYaw = 0; }
     if (!b) {   // izleyici: yukarıdan
       camPoz.set(0, 7, 8); camHedef.set(0, 0, 0);
     } else if (b.oturuyor) {
-      const k = b.koltuk, fx = Math.sin(k.yaw), fz = Math.cos(k.yaw);
-      const boy = O.govdeler.get(O.benNo)?.K.userData.boy || 1;
-      if (b.arka) {   // arkaya dön
-        camPoz.set(k.x + fx * 0.15, 1.25 * boy, k.z + fz * 0.15);
-        camHedef.set(k.x - fx * 3, 1.0, k.z - fz * 3);
-      } else {
-        camPoz.set(k.x - fx * 0.05, 1.28 * boy, k.z - fz * 0.05);
-        camHedef.set(k.x + fx * 3, 1.05, k.z + fz * 3);
-      }
+      // kendi gözünden: Q ile baş omzun üstünden arkaya döner; ensene yiyince baş öne savrulur
+      const g = O.govdeler.get(O.benNo)?.K; if (g) K.goz(g, _goz); else _goz.set(b.koltuk.x, 1.25, b.koltuk.z);
+      const hd = b.arka ? 2.72 : 0; O.basYaw = (O.basYaw || 0) + (hd - (O.basYaw || 0)) * (1 - Math.exp(-dt * 9)); if (O.yedimT > 0) O.yedimT -= dt; const y = 1.3 - Math.max(0, O.yedimT || 0), sav = O.yedimT > 0 ? Math.exp(-y * 3.4) * Math.sin(Math.min(1, y * 9) * Math.PI / 2) : 0, ya = b.koltuk.yaw + O.basYaw, yt = -0.13 - 0.55 * sav + 0.10 * Math.sin(Math.min(Math.PI, O.basYaw));
+      const ont = 0.06, bx = Math.sin(b.koltuk.yaw), bz = Math.cos(b.koltuk.yaw); camPoz.set(_goz.x - bx * (0.10 * (O.basYaw / 2.72)) + Math.sin(ya) * ont, _goz.y + 0.02, _goz.z - bz * (0.10 * (O.basYaw / 2.72)) + Math.cos(ya) * ont);
+      const k = O.otKam ? 1 - Math.exp(-dt * 30) : 1 - Math.exp(-dt * 8); cam.position.lerp(camPoz, k); if (!O.otKam && cam.position.distanceTo(camPoz) < 0.03) O.otKam = true;
+      camHedef.set(cam.position.x + Math.sin(ya) * Math.cos(yt) * 3, cam.position.y + Math.sin(yt) * 3, cam.position.z + Math.cos(ya) * Math.cos(yt) * 3); O.bakis ||= camHedef.clone(); O.bakis.lerp(camHedef, O.otKam ? 1 : k); cam.lookAt(O.bakis); fovKare(cam, dt, 62); return;
     } else if (b.azar) {
       // yandan: hem sen hem patron görünür
       camPoz.set(b.x + 0.6, 2.3, b.z + 3.4); camHedef.set((b.x + OF.PATRON.koltuk.x) / 2, 1.4, b.z);
@@ -993,10 +984,10 @@ const Oyun = (() => {
       camPoz.set(ox, hy + sp * d, oz);
       camHedef.set(hx - dx * 1.6 + rx, hy - 0.2, hz - dz * 1.6 + rz);
     }
-    const k = b && b.oturuyor ? Math.min(1, dt * 9) : Math.min(1, dt * 14);
+    const k = Math.min(1, dt * 14);
     cam.position.lerp(camPoz, k);
     O.bakis ||= camHedef.clone(); O.bakis.lerp(camHedef, k);
-    cam.lookAt(O.bakis);
+    cam.lookAt(O.bakis); fovKare(cam, dt, b?.sinsi ? 57 : 62);
   }
   // yakındaki eylemi göster: şaplak ya da otur
   function eylemCiz() {
@@ -1054,12 +1045,7 @@ const Oyun = (() => {
     const gorunur = tau >= 0 && tau <= toplam && O.t < tSon;
     if (gorunur && !O.kurye) {
       const K2 = K.yap('kurye'); Sahne.scene.add(K2);
-      // kraft kağıdı paket kutusu, ortasında kırmızı Metin Usta bandı (kuryenin kırmızı hırkasından ayırt edilsin)
-      const kutu = new THREE.Group(); K2.add(kutu);
-      kutu.add(new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.18, 0.36), new THREE.MeshLambertMaterial({ color: 0xc89a5a })));
-      const bant = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.185, 0.365), new THREE.MeshLambertMaterial({ color: 0xc81e28 })); kutu.add(bant);
-      const ust = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.01, 0.14), new THREE.MeshLambertMaterial({ color: 0xffffff })); ust.position.y = 0.095; kutu.add(ust);
-      kutu.position.set(0, 1.3, 0.55);
+      const kutu = Sahne.paket(); K2.add(kutu); K.tasi(K2, true);
       O.kurye = { K: K2, kutu, birakti: false, balon: null };
       Ses.zil();
     }
@@ -1073,23 +1059,16 @@ const Oyun = (() => {
         else { p = yolNokta(Math.max(0, yolUz - (tau - gelis - KURYE_BEKLE) * KURYE_HIZ)); p.yaw += Math.PI; }
         ku.K.position.set(p.x, 0, p.z); ku.K.rotation.y = p.yaw;
         // kolları kutuyu taşır gibi önde
-        K.guncelle(ku.K, durum, dt, KURYE_HIZ);
+        K.guncelle(ku.K, durum, dt, KURYE_HIZ, Math.hypot(Sahne.camera.position.x - p.x, Sahne.camera.position.z - p.z));
         if (!ku.birakti) {
-          const U = ku.K.userData;
-          U.kolL.rotation.x = U.kolR.rotation.x = -1.15; U.kolL.rotation.z = U.kolR.rotation.z = 0;
-          U.kolL.userData.dirsek.rotation.x = U.kolR.userData.dirsek.rotation.x = -0.35;   // dirsekler hafif bükük, kutuyu kavrar
-          // kutu tam iki elin arasında dursun: ellerin gerçek konumundan hesapla
-          ku.K.updateMatrixWorld(true);
-          const a = U.kolL.userData.el.getWorldPosition(new THREE.Vector3()), b = U.kolR.userData.el.getWorldPosition(new THREE.Vector3());
-          const orta = ku.K.worldToLocal(a.add(b).multiplyScalar(0.5));
-          ku.kutu.position.set(0, orta.y + 0.03, orta.z);
+          const e = K.eller(ku.K, _goz); ku.kutu.position.set(0, e.y + 0.075, e.z + 0.03);   // kutu avuçların üstünde durur
         }
         if (!ku.birakti && tau >= gelis + 0.6) {
-          ku.birakti = true; ku.kutu.visible = false;
+          ku.birakti = true; ku.kutu.visible = false; K.tasi(ku.K, false);
           ku.balon = Sahne.baloncuk('Metin Usta Kebap! Afiyet olsun! 🥙'); 
           Ses.para();
         }
-        if (ku.balon) ku.balon.position.set(p.x, 2.7, p.z);
+        if (ku.balon) ku.balon.position.set(p.x, 2.45, p.z);
       }
     }
     // kapı: kurye kapıya yakınken ya da koridordayken açılır, uzaklaşınca / gidince kapanır
@@ -1153,7 +1132,7 @@ const Oyun = (() => {
     if (!b) return;
     if (!O.yerIsaret) {
       const yazi = Sahne.etiketYap(`👇 SENİN MASAN (${b.koltuk.no + 1})`, '#ffd84a'); yazi.scale.set(2.0, 0.5, 1);
-      const halka = new THREE.Mesh(new THREE.RingGeometry(0.34, 0.5, 32), new THREE.MeshBasicMaterial({ color: 0xffd84a, transparent: true, opacity: 0.7, depthWrite: false }));
+      const halka = new THREE.Mesh(new THREE.RingGeometry(0.34, 0.5, 32), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 1.5, 0.25), transparent: true, opacity: 0.7, depthWrite: false }));
       halka.rotation.x = -Math.PI / 2; Sahne.scene.add(halka);
       O.yerIsaret = { yazi, halka };
     }
@@ -1192,11 +1171,31 @@ const Oyun = (() => {
       govdeKare(dt); patronKare(dt); molaKare(dt); yerIsaretKare(); telefonKare(dt); kameraKare(dt); saatCiz();
     } else {
       // menüde ofisi yavaşça gez
-      const t = performance.now() / 9000, cam = Sahne.camera;
-      cam.position.set(1 + Math.cos(t) * 7, 2.8, Math.sin(t) * 5); cam.lookAt(0, 0.7, 0);
+      menuKare(dt);
     }
-    Sahne.render(dt);
+    tekrarKare(dt); Sahne.render(dt, O?.ben || null);
   }
+  // ---------- Canlı menü: herkes çalışır, patron arkası dönük, sinsi biri fırsat kollar ----------
+  let menu = null; const M_SURE = 11;
+  function menuKur() { menu = { L: [], t: 0, sahne: Math.floor(Math.random() * 6) }; OF.KOLTUKLAR.forEach((k, i) => { const g = K.yap([0, 1, 5, 3, 4, 2][i]); g.position.set(k.x, 0, k.z); g.rotation.y = k.yaw; Sahne.scene.add(g); menu.L.push(g); Sahne.ekranCiz(k.no, i % 3 === 2 ? 'claude' : 'is'); }); const P = OF.PATRON, p = K.yap('patron'); p.position.set(P.koltuk.x, 0, P.koltuk.z); p.rotation.y = P.sirtYaw; Sahne.scene.add(p); menu.p = p; Sahne.patronKoltuk.rotation.y = P.sirtYaw; }
+  function menuSil() { if (!menu) return; menu.L.forEach(K.sil); K.sil(menu.p); menu = null; }
+  function menuKare(dt) {
+    if (!hazirMi) return;
+    if (!menu) { menuKur(); Sahne.saatAyarla(16 * 60 + 5); } const m = menu, cam = Sahne.camera; m.t += dt; if (m.t > M_SURE) { m.t = 0; m.sahne = (m.sahne + 1) % 6; m.vur = m.ye = false; }
+    // vuran: 4 numaralı koltuktaki; kurban: 0-2 sırasından biri
+    const kb = m.sahne % 3, K0 = OF.KOLTUKLAR[4], K1 = OF.KOLTUKLAR[kb], v = m.L[4], yol = [[K0.x, K0.z - 0.55], [4.95, -1.9], [5.1, 1.2], [4.6, 2.7], [K1.x + 0.5, 2.75], [K1.x, 2.52]], u = []; let top = 0; for (let i = 1; i < yol.length; i++) { const q = Math.hypot(yol[i][0] - yol[i - 1][0], yol[i][1] - yol[i - 1][1]); u.push(q); top += q; }
+    const git = top / 1.75; let d = Math.min(top, m.t * 1.75), i = 0; while (i < u.length - 1 && d > u[i]) d -= u[i++]; const a = yol[i], b = yol[i + 1], q = Math.min(1, d / u[i]), yr = m.t < git; v.position.set(a[0] + (b[0] - a[0]) * q, 0, a[1] + (b[1] - a[1]) * q); const hy = yr ? Math.atan2(b[0] - a[0], b[1] - a[1]) : Math.PI; v.rotation.y += OF.aciFark(v.rotation.y, hy) * Math.min(1, dt * 7);
+    const kur = m.L[kb]; if (!m.vur && m.t > git + 0.45) { m.vur = true; const e = K.ense(kur); K.saplakAt(v, e.y, Math.hypot(e.x - v.position.x, e.z - v.position.z)); m.vt = m.t; } if (m.vur && !m.ye && m.t > m.vt + 0.17) { m.ye = true; const e = K.ense(kur); K.saplakYe(kur, 1); Sahne.sapEfekt(e.x, e.y, e.z); Sahne.kagitUcur(K1.x, OF.MASA.h, 0.6, 7); }
+    const c = cam.position; m.L.forEach((g, j) => K.guncelle(g, j === 4 ? (yr ? 'sinsi' : 'dur') : j === kb && m.ye ? 'oturBos' : 'otur', dt, 1.75, Math.hypot(c.x - g.position.x, c.z - g.position.z))); K.guncelle(m.p, 'otur', dt, 0, 9); Sahne.koltukG.forEach((s, j) => { const k = OF.KOLTUKLAR[j]; s.position.set(k.x, 0, k.z + Math.sign(k.z) * (j === 4 ? 0.35 : 0)); });
+    const z = performance.now() / 14000, w = m.sahne % 2 ? 1 : -1; cam.position.set(1.6 + Math.sin(z) * 3.4 * w, 1.85 + 0.25 * Math.sin(z * 1.7), 5.1 + 0.5 * Math.cos(z)); cam.lookAt(0.6 + 0.5 * Math.sin(z * 0.8), 1.02, 0.2); if (cam.fov !== 55) { cam.fov = 55; cam.updateProjectionMatrix(); }
+  }
+  // ---------- Yükleme ----------
+  const hazirSoz = (async () => {
+    const cub = k => { $('yukDolu').style.width = Math.round(k * 100) + '%'; };
+    try { await K.hazirla(k => cub(k * 0.55)); await Sahne.hazirla(k => cub(0.55 + k * 0.35)); hazirMi = true; menuKur(); menuKare(0.016); Sahne.isit(); for (let i = 0; i < K.TIPLER.length; i++) { resimler[i] = giyResmi(i); yuzler[i] = giyResmi(i, null, true); cub(0.92 + 0.08 * (i + 1) / 6); await new Promise(r => setTimeout(r)); } cerceveCiz(); isikCiz(); }
+    catch (e) { console.error(e); $('yukYazi').textContent = 'Görüntü açılamadı. Sayfayı yenile; olmazsa giriş ekranındaki "eski görünüm" ile oyna.'; $('yukleme').classList.add('hata'); return; }
+    $('yukleme').classList.add('bitti'); setTimeout(() => $('yukleme').remove(), 900);
+  })();
   requestAnimationFrame(dongu);
 
   // ---------- Gün sonu ----------
@@ -1242,7 +1241,7 @@ const Oyun = (() => {
 
   // ---------- Yerel test (sadece localhost?test) ----------
   if (YEREL_TEST) {
-    window.spTest = {
+    window.spTest = { hazir: hazirSoz,
       // sahte oyuncularla tek sekmede test odası aç
       ac(n = 2) {
         $('adim').value ||= 'Test'; if (!adAl()) return;

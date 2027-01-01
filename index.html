@@ -17,6 +17,7 @@
 </head>
 <body>
   <canvas id="sahne"></canvas>
+  <div id="yukleme"><span class="yukEl">🖐️</span><b>ŞAPLAK!</b><span id="yukYazi">Ofis açılıyor, ışıklar yanıyor…</span><div class="yukCubuk"><i id="yukDolu"></i></div></div>
 
   <!-- Giriş -->
   <section id="giris" class="ekran">
@@ -32,6 +33,7 @@
         <button id="katilBtn" class="ikinci">Katıl</button>
       </div>
       <p id="girisDurum" class="durum"></p>
+      <div class="altSecim"><label for="grafik">🎨 Görüntü</label><select id="grafik"><option value="oto">Otomatik</option><option value="dusuk">Düşük</option><option value="orta">Orta</option><option value="yuksek">Yüksek</option><option value="ultra">Ultra</option></select><a href="eski/">🕰️ Eski görünümle oyna</a></div>
       <details class="nasil">
         <summary>📖 Nasıl oynanır?</summary>
         <ul>
@@ -148,6 +150,7 @@
     <!-- Kim vurdu? -->
     <div id="tahminPanel" class="gizli">
       <div class="tBaslik">🖐️ ŞAPLAK YEDİN! <b>Kim vurdu?</b></div>
+      <div class="tekrar"><canvas id="tekrarTuval" width="408" height="240"></canvas><span>⏪ AĞIR ÇEKİM</span></div>
       <div id="tahminSecenek"></div>
       <div class="tSure"><div id="tahminSureDolu"></div></div>
     </div>
@@ -176,7 +179,16 @@
   <script src="https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <script src="ofis.js"></script>
+  <script src="gorsel.js"></script>
+  <script src="doku.js"></script>
+  <script src="sekil.js"></script>
+  <script src="isik-veri.js"></script>
+  <script src="insan-veri.js"></script>
+  <script src="model.js"></script>
+  <script src="hareket.js"></script>
   <script src="karakter.js"></script>
+  <script src="sehir.js"></script>
+  <script src="esya.js"></script>
   <script src="sahne.js"></script>
   <script src="motor.js"></script>
   <script src="ag.js"></script>

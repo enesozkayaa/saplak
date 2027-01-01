@@ -1,0 +1,8 @@
+<!doctype html><html lang="tr"><meta charset="utf-8"><title>Ofis denemesi</title>
+<style>html,body{margin:0;height:100%;background:#889}canvas{width:100vw;height:100vh;display:block}</style><canvas id="k"></canvas>
+<script src="https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.min.js"></script>
+<script>for (const f of ['gorsel', 'doku', 'sekil', 'insan-veri', 'model', 'hareket', 'karakter', 'ofis', 'isik-veri', 'sehir', 'esya', 'sahne']) document.write(`<script src="../${f}.js?${Date.now()}"><\/script>`);</script>
+<script>
+// Yalnız geliştirirken: ofisi istenen açıdan gösterir.  D.bak(x,y,z, hx,hy,hz, açı)
+(async () => { Sahne.kur(document.getElementById('k')); const t0 = performance.now(); await Karakter.hazirla(); await Sahne.hazirla(); const D = window.D = { bak(x, y, z, a, b, c, f = 62) { const k = Sahne.camera; k.fov = f; k.aspect = innerWidth / innerHeight; k.position.set(x, y, z); k.lookAt(a, b, c); k.updateProjectionMatrix(); Gorsel.kesme(); D.ciz(12); }, ciz(n = 1) { for (let i = 0; i < n; i++) Sahne.render(0.016, D.odak); return Gorsel.olcum.cizim + ' çizim ' + Gorsel.olcum.ucgen + ' üçgen'; } }; D.sure = performance.now() - t0; D.bak(6.5, 2.3, 5.4, -1, 0.9, -1); document.title = 'hazır'; })();
+</script></html>
